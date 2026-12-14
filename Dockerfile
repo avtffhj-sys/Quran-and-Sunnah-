@@ -5,10 +5,6 @@ WORKDIR /app
 COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY . .
+COPY backend/ .
 
-WORKDIR /app/backend
-
-EXPOSE 10000
-
-CMD ["python", "fatwa_api_server.py"]
+CMD ["sh", "-c", "gunicorn fatwa_api_server:app --bind 0.0.0.0:${PORT:-10000} --workers 1 --timeout 120"]
