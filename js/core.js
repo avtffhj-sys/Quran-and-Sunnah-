@@ -11,8 +11,9 @@
    منه الموقع، فلا حاجة لأي تعديل آخر في الكود بعد ذلك.
 ============================================================ */
 const PRODUCTION_BACKEND_URL = "https://fatwa-api-p9op.onrender.com";
+const IS_NATIVE_APP = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const BACKEND_BASE_URL = (
-    location.hostname === "localhost" || location.hostname === "127.0.0.1" || location.protocol === "file:"
+    !IS_NATIVE_APP && (location.hostname === "localhost" || location.hostname === "127.0.0.1" || location.protocol === "file:")
 ) ? "http://localhost:5000" : PRODUCTION_BACKEND_URL;
 /* نقطة نهاية خدمة حساب المستخدم (تسجيل/دخول/مزامنة)، تعتمد على نفس الخادم
    الخلفي المستخدم أصلًا لـ "مرشد" والفتاوى (fatwa_api_server.py)، لذا لا حاجة
@@ -864,7 +865,8 @@ function switchPage(pageId, event, fromPopState) {
 
     if (pageId === 'fatwa') {
         __pageSwitchTimers.push(setTimeout(() => {
-            document.getElementById('fatwa-categories')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            const fatwaCatsEl = document.getElementById('fatwa-categories');
+            if (fatwaCatsEl) fatwaCatsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }, showDelay + 60));
     } else {
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -910,15 +912,51 @@ function switchPage(pageId, event, fromPopState) {
     // - العودة يدويًا للرئيسية عبر القائمة: تُحدّث الحالة دون تكديس إدخالات.
     if (!fromPopState) {
         const currentState = history.state;
-        if (pageId === 'home') {
-            history.replaceState({ page: 'home' }, '', '#home');
-        } else if (!currentState || currentState.page === 'home') {
+        if (!currentState || currentState.page !== pageId) {
             history.pushState({ page: pageId }, '', '#' + pageId);
-        } else {
-            history.replaceState({ page: pageId }, '', '#' + pageId);
         }
     }
 }
+
+window.__handleNativeBack = function () {
+    try {
+        const modalOverlay = document.getElementById('app-modal-overlay');
+        if (modalOverlay && modalOverlay.classList.contains('open')) {
+            if (typeof closeAppModal === 'function') closeAppModal();
+            else modalOverlay.classList.remove('open');
+            return 'handled';
+        }
+
+        const themeMenu = document.getElementById('theme-menu');
+        const langMenu = document.getElementById('lang-menu');
+        if ((themeMenu && themeMenu.classList.contains('show')) ||
+            (langMenu && langMenu.classList.contains('show'))) {
+            if (typeof closeHeaderDropdowns === 'function') closeHeaderDropdowns();
+            return 'handled';
+        }
+
+        const activePage = document.querySelector('.page-view.active-page');
+        if (activePage && activePage.id === 'page-fatwa') {
+            const detailArea = document.getElementById('fatwa-detail-area');
+            if (detailArea && detailArea.style.display === 'block') {
+                if (typeof closeFatwaDetail === 'function') closeFatwaDetail();
+                else detailArea.style.display = 'none';
+                return 'handled';
+            }
+        }
+
+        if (activePage && activePage.id !== 'page-home') {
+            if (history.length > 1 && history.state && history.state.page !== 'home') {
+                history.back();
+            } else {
+                switchPage('home', null, true);
+            }
+            return 'handled';
+        }
+        return 'exit';
+    } catch (e) {}
+    return 'false';
+};
 
 // عند الضغط على زر/إيماءة الرجوع: نعرض الصفحة المخزّنة في حالة التاريخ بدل
 // السماح للمتصفح/التطبيق بالخروج من الموقع. إن لم توجد حالة مخزّنة (حالة
@@ -936,7 +974,8 @@ if (!history.state) {
 }
 
 // تمرير أفقي سلس لعناصر القائمة عبر عجلة الفأرة (تجربة أكثر احترافية على سطح المكتب)
-document.querySelector('.nav-links')?.addEventListener('wheel', function (e) {
+const navLinksEl = document.querySelector('.nav-links');
+if (navLinksEl) navLinksEl.addEventListener('wheel', function (e) {
     if (e.deltaY === 0) return;
     e.preventDefault();
     this.scrollLeft += e.deltaY;
@@ -997,12 +1036,13 @@ document.getElementById('theme-menu-btn').addEventListener('click', (e) => {
     e.stopPropagation();
     const menu = document.getElementById('theme-menu');
     const langMenu = document.getElementById('lang-menu');
-    langMenu?.classList.remove('show');
+    if (langMenu) langMenu.classList.remove('show');
     menu.classList.toggle('show');
     if (menu.classList.contains('show')) positionDropdown(e.currentTarget, menu);
 });
 
-document.getElementById('lang-menu-btn')?.addEventListener('click', (e) => {
+const langMenuBtn = document.getElementById('lang-menu-btn');
+if (langMenuBtn) langMenuBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     const menu = document.getElementById('lang-menu');
     const themeMenu = document.getElementById('theme-menu');
@@ -1011,21 +1051,19 @@ document.getElementById('lang-menu-btn')?.addEventListener('click', (e) => {
     if (menu.classList.contains('show')) positionDropdown(e.currentTarget, menu);
 });
 
-window.addEventListener('click', () => {
-    document.getElementById('theme-menu')?.classList.remove('show');
-    document.getElementById('lang-menu')?.classList.remove('show');
-});
+function closeHeaderDropdowns() {
+    const themeMenu = document.getElementById('theme-menu');
+    const langMenu = document.getElementById('lang-menu');
+    if (themeMenu) themeMenu.classList.remove('show');
+    if (langMenu) langMenu.classList.remove('show');
+}
+
+window.addEventListener('click', closeHeaderDropdowns);
 
 // Close dropdowns on scroll or resize (important for mobile)
-window.addEventListener('scroll', () => {
-    document.getElementById('theme-menu')?.classList.remove('show');
-    document.getElementById('lang-menu')?.classList.remove('show');
-}, { passive: true });
+window.addEventListener('scroll', closeHeaderDropdowns, { passive: true });
 
-window.addEventListener('resize', () => {
-    document.getElementById('theme-menu')?.classList.remove('show');
-    document.getElementById('lang-menu')?.classList.remove('show');
-});
+window.addEventListener('resize', closeHeaderDropdowns);
 
 function changeColorTheme(color) {
     htmlRoot.setAttribute('data-color', color);

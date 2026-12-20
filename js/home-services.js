@@ -12,10 +12,19 @@ const gregorianFullFormatter = new Intl.DateTimeFormat('ar-EG', { day: 'numeric'
 const gregorianWeekdayFormatter = new Intl.DateTimeFormat('ar-EG', { weekday: 'long' });
 
 function getHijriParts(date) {
-    const parts = new Intl.DateTimeFormat(`en-US-u-ca-${HIJRI_CALENDAR_ID}`, { day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(date);
-    const obj = {};
-    parts.forEach(p => { if (p.type !== 'literal') obj[p.type] = parseInt(p.value, 10); });
-    return { day: obj.day, month: obj.month, year: obj.year };
+    const fmt = new Intl.DateTimeFormat(`en-US-u-ca-${HIJRI_CALENDAR_ID}`, { day: 'numeric', month: 'numeric', year: 'numeric' });
+    if (typeof fmt.formatToParts === 'function') {
+        const parts = fmt.formatToParts(date);
+        const obj = {};
+        parts.forEach(p => { if (p.type !== 'literal') obj[p.type] = parseInt(p.value, 10); });
+        return { day: obj.day, month: obj.month, year: obj.year };
+    }
+    const nums = fmt.format(date).match(/\d+/g) || [];
+    return {
+        month: parseInt(nums[0], 10) || 1,
+        day: parseInt(nums[1], 10) || 1,
+        year: parseInt(nums[2], 10) || 1447
+    };
 }
 
 function renderTodayDualDate() {
@@ -301,7 +310,7 @@ function renderUpcomingOccasions() {
         if (estDate < now) {
             estDate = hijriToApproxGregorian(targetYear + 1, occ.month, occ.day);
         }
-        return { ...occ, targetDate: estDate };
+        return Object.assign({}, occ, { targetDate: estDate });
     });
 
     const dynamicOccasions = [getNextWhiteDaysOccasion(now, currentHijri), getNextHijriMonthStartOccasion(now, currentHijri)];
@@ -309,7 +318,7 @@ function renderUpcomingOccasions() {
     const reminders = JSON.parse(localStorage.getItem('occasionReminders') || '{}');
 
     const upcoming = [...fixedOccasions, ...dynamicOccasions]
-        .map(occ => ({ ...occ, diffDays: Math.ceil((occ.targetDate - now) / 86400000) }))
+        .map(occ => Object.assign({}, occ, { diffDays: Math.ceil((occ.targetDate - now) / 86400000) }))
         .sort((a, b) => a.diffDays - b.diffDays)
         .slice(0, 6);
 
@@ -683,7 +692,8 @@ function renderGreetingCard() {
     ctx.font = "900 46px Cairo, sans-serif";
     wrapCanvasText(ctx, currentGreetingOccasionName, w / 2, h / 2 - 60, w - 140, 56);
 
-    const name = (document.getElementById('greeting-name-input')?.value || '').trim();
+    const greetingNameEl = document.getElementById('greeting-name-input');
+    const name = ((greetingNameEl && greetingNameEl.value) || '').trim();
     if (name) {
         ctx.font = "700 32px Cairo, sans-serif";
         wrapCanvasText(ctx, `تهنئة خاصة إلى: ${name}`, w / 2, h / 2 + 100, w - 160, 40);
@@ -931,7 +941,8 @@ function nextOnThisDayEvent() {
     currentOtdIndex = (currentOtdIndex + 1) % islamicHistoryEvents.length;
     showOnThisDayEvent(islamicHistoryEvents[currentOtdIndex]);
 }
-document.getElementById('on-this-day-next-btn')?.addEventListener('click', nextOnThisDayEvent);
+const onThisDayNextBtn = document.getElementById('on-this-day-next-btn');
+if (onThisDayNextBtn) onThisDayNextBtn.addEventListener('click', nextOnThisDayEvent);
 
 /* ---------- الرسالة اليومية ---------- */
 const dailyMessages = [
@@ -1022,14 +1033,19 @@ function isIosDevice() {
 }
 
 function isRunningAsInstalledApp() {
-    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    var isNativeCap = !!(window.Capacitor && (
+        (typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) ||
+        window.Capacitor.isNative === true
+    ));
+    return isNativeCap || window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 }
 
 window.addEventListener('load', () => {
     try {
         if (isIosDevice() && !isRunningAsInstalledApp() && !localStorage.getItem('ios-install-banner-dismissed')) {
             setTimeout(() => {
-                document.getElementById('ios-install-banner')?.classList.add('show');
+                const iosBannerEl = document.getElementById('ios-install-banner');
+                if (iosBannerEl) iosBannerEl.classList.add('show');
             }, 1800);
         }
     } catch (e) {}
@@ -1119,6 +1135,8 @@ function resetTasbih() {
     updateTasbihDisplay();
 }
 
-document.getElementById('mini-cal-prev')?.addEventListener('click', () => shiftMiniCalendarMonth(-1));
-document.getElementById('mini-cal-next')?.addEventListener('click', () => shiftMiniCalendarMonth(1));
+const miniCalPrevBtn = document.getElementById('mini-cal-prev');
+if (miniCalPrevBtn) miniCalPrevBtn.addEventListener('click', () => shiftMiniCalendarMonth(-1));
+const miniCalNextBtn = document.getElementById('mini-cal-next');
+if (miniCalNextBtn) miniCalNextBtn.addEventListener('click', () => shiftMiniCalendarMonth(1));
 

@@ -635,7 +635,8 @@ function startSoundsVoiceSearch() {
     recognition.onerror = () => btn.classList.remove('listening');
 }
 
-document.getElementById('sounds-search-input')?.addEventListener('keyup', (e) => {
+const soundsSearchInputEl = document.getElementById('sounds-search-input');
+if (soundsSearchInputEl) soundsSearchInputEl.addEventListener('keyup', (e) => {
     if (e.key === 'Enter') searchSounds();
 });
 

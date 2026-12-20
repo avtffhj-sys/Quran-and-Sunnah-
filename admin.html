@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co;">
+<title>لوحة المدير - إرسال الإشعارات</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f1f5f9; --card:#fff; --text:#0f172a; --muted:#64748b; --primary:#10b981; --danger:#ef4444; --border:#e2e8f0; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f172a; --card:#1e293b; --text:#f1f5f9; --muted:#94a3b8; --border:#334155; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--text); padding: env(safe-area-inset-top,0px) 16px env(safe-area-inset-bottom,0px); }
+  .wrap { max-width:520px; margin:0 auto; padding:16px 0; }
+  h1 { font-size:1.3rem; margin:8px 0 16px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:16px; }
+  label { display:block; font-size:.9rem; margin:10px 0 4px; color:var(--muted); }
+  input, textarea { width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--bg); color:var(--text); font-size:1rem; }
+  textarea { min-height:80px; resize:vertical; }
+  button { margin-top:12px; padding:10px 16px; border:0; border-radius:8px; background:var(--primary); color:#fff; font-size:1rem; cursor:pointer; }
+  button.secondary { background:transparent; color:var(--text); border:1px solid var(--border); }
+  button.danger { background:var(--danger); padding:6px 10px; font-size:.85rem; margin:0; }
+  .msg { margin-top:10px; font-size:.9rem; }
+  .ok { color:var(--primary); } .err { color:var(--danger); }
+  .item { border-bottom:1px solid var(--border); padding:10px 0; display:flex; gap:10px; justify-content:space-between; align-items:flex-start; }
+  .item:last-child { border-bottom:0; }
+  .item small { color:var(--muted); }
+  .hidden { display:none; }
+  .row { display:flex; gap:8px; align-items:center; justify-content:space-between; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>لوحة المدير: إرسال الإشعارات</h1>
+  <p id="buildTag" style="font-size:.75rem;color:var(--muted);margin:-8px 0 12px;">الإصدار: ADMIN-2026-12-14-C</p>
+
+  <!-- تسجيل الدخول -->
+  <div id="loginBox" class="card hidden">
+    <label for="email">البريد الإلكتروني</label>
+    <input id="email" type="email" autocomplete="username">
+    <label for="password">كلمة المرور</label>
+    <input id="password" type="password" autocomplete="current-password">
+    <button id="loginBtn">دخول</button>
+    <div id="loginMsg" class="msg"></div>
+  </div>
+
+  <!-- ليس مديرًا -->
+  <div id="notAdminBox" class="card hidden">
+    <p>هذا الحساب لا يملك صلاحية المدير.</p>
+    <button id="logoutBtn2" class="secondary">تسجيل الخروج</button>
+  </div>
+
+  <!-- لوحة الإرسال -->
+  <div id="panelBox" class="hidden">
+    <div class="card">
+      <div class="row"><strong>إشعار جديد</strong><button id="logoutBtn" class="secondary">خروج</button></div>
+      <label for="title">العنوان</label>
+      <input id="title" maxlength="120">
+      <label for="body">النص</label>
+      <textarea id="body" maxlength="500"></textarea>
+      <label for="url">الرابط عند الضغط (اتركه ./ إن لم تحتج رابطاً)</label>
+      <input id="url" value="./">
+      <button id="sendBtn">إرسال الإشعار</button>
+      <div id="sendMsg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <strong>آخر الإشعارات المرسلة</strong>
+      <div id="list"></div>
+    </div>
+  </div>
+</div>
+
+<script src="js/vendor/supabase.js"></script>
+<script src="js/supabase-config.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

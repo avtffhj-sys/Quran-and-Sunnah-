@@ -1,5 +1,6 @@
 function getPrayerMethodForCountry(country) {
-    return PRAYER_METHOD_BY_COUNTRY[country] ?? DEFAULT_PRAYER_METHOD;
+    const method = PRAYER_METHOD_BY_COUNTRY[country];
+    return (method !== undefined && method !== null) ? method : DEFAULT_PRAYER_METHOD;
 }
 
 // مفتاح فريد يمثل الموقع الحالي (مدينة أو إحداثيات) لأغراض التخزين المؤقت

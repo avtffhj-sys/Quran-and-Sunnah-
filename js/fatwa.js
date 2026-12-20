@@ -1393,7 +1393,7 @@ async function fetchWithTimeout(url, options, timeoutMs) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-        return await fetch(url, { ...options, signal: controller.signal });
+        return await fetch(url, Object.assign({}, options || {}, { signal: controller.signal }));
     } finally {
         clearTimeout(timer);
     }
@@ -1557,7 +1557,10 @@ function switchFatwaCategory(cat, event) {
     currentFatwaCategory = cat;
     document.querySelectorAll('.fatwa-cat-btn').forEach(btn => btn.classList.remove('active'));
     if (event && event.currentTarget) event.currentTarget.classList.add('active');
-    else document.querySelector(`.fatwa-cat-btn[data-cat="${cat}"]`)?.classList.add('active');
+    else {
+        const activeCatBtn = document.querySelector(`.fatwa-cat-btn[data-cat="${cat}"]`);
+        if (activeCatBtn) activeCatBtn.classList.add('active');
+    }
 
     const list = cat === 'all' ? fatwaDatabase : fatwaDatabase.filter(f => f.category === cat);
     renderFatwaGrid(list);
@@ -1697,7 +1700,8 @@ function shareFatwaText(id) {
     }
 }
 
-document.getElementById('fatwa-search-input')?.addEventListener('keyup', (e) => {
+const fatwaSearchInputEl = document.getElementById('fatwa-search-input');
+if (fatwaSearchInputEl) fatwaSearchInputEl.addEventListener('keyup', (e) => {
     if (e.key === 'Enter') searchFatwa();
 });
 

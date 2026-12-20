@@ -94,7 +94,7 @@
         font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:;
         img-src 'self' data: blob:;
         media-src 'self' https: blob:;
-        connect-src 'self' http://localhost:5000 https://fatwa-api-p9op.onrender.com https://api.alquran.cloud https://mp3quran.net https://*.mp3quran.net https://api.aladhan.com https://cdn.jsdelivr.net https://stream.radiojar.com https://backup.qurango.net https://archive.org https://*.archive.org;
+        connect-src 'self' http://localhost:5000 https://fatwa-api-p9op.onrender.com https://api.alquran.cloud https://mp3quran.net https://*.mp3quran.net https://api.aladhan.com https://cdn.jsdelivr.net https://stream.radiojar.com https://backup.qurango.net https://archive.org https://*.archive.org https://*.supabase.co wss://*.supabase.co;
         frame-src https://shamela.ws;
         object-src 'none';
         base-uri 'self';
@@ -807,6 +807,8 @@
 
         <!-- من نحن -->
         <section id="page-about" class="page-view">
+            <p style="text-align:center;margin:12px 0;"><button type="button" onclick="enableAnnouncements()" style="padding:10px 18px;border:0;border-radius:8px;background:#10b981;color:#fff;cursor:pointer;">تفعيل الإشعارات</button></p>
+            <p style="text-align:center;margin:12px 0;"><a href="admin.html" style="font-size:.85rem;opacity:.6;">لوحة المدير</a></p>
             <div class="section-header">
                 <div class="section-title"><i class="fa-solid fa-circle-info"></i><span data-i18n="title_about">من نحن</span></div>
             </div>
@@ -958,5 +960,8 @@
     <script src="js/murshid.js"></script>
     <script src="js/account-misc.js"></script>
     <script src="js/pwa-install-custom.js" defer></script>
+<script src="js/vendor/supabase.js"></script>
+<script src="js/supabase-config.js"></script>
+<script src="js/announcements.js" defer></script>
 </body>
 </html>

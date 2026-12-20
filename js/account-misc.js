@@ -48,7 +48,7 @@ function updateAccountButtonUI() {
     const btn = document.getElementById('account-btn');
     if (!btn) return;
     btn.classList.toggle('logged-in', isLoggedIn());
-    btn.title = isLoggedIn() ? ('حسابي: ' + (accountUser?.name || '')) : 'تسجيل الدخول / إنشاء حساب';
+    btn.title = isLoggedIn() ? ('حسابي: ' + ((accountUser && accountUser.name) || '')) : 'تسجيل الدخول / إنشاء حساب';
 }
 
 /* ---------- نافذة تسجيل الدخول / إنشاء الحساب (تستخدم نظام app-modal العام) ---------- */
@@ -64,8 +64,8 @@ function openAccountModal() {
                 <div class="account-profile-card">
                     <div class="account-avatar"><i class="fa-solid fa-user"></i></div>
                     <div>
-                        <div class="account-name">${escapeHtml(accountUser?.name || '')}</div>
-                        <div class="account-email">${escapeHtml(accountUser?.email || '')}</div>
+                        <div class="account-name">${escapeHtml((accountUser && accountUser.name) || '')}</div>
+                        <div class="account-email">${escapeHtml((accountUser && accountUser.email) || '')}</div>
                     </div>
                 </div>
                 <div class="app-modal-actions">
@@ -217,7 +217,8 @@ function toggleFavoriteCurrentSurah() {
 function toggleFavoriteCurrentHadith() {
     const titleEl = document.getElementById('hadith-title');
     if (!titleEl || !titleEl.textContent) return;
-    const id = 'hadith-' + (document.getElementById('hadith-book-select')?.value || '') + '-' + (currentHadithNum || 1);
+    const hadithBookEl = document.getElementById('hadith-book-select');
+    const id = 'hadith-' + ((hadithBookEl && hadithBookEl.value) || '') + '-' + (currentHadithNum || 1);
     toggleFavorite('hadith', id, titleEl.textContent, '');
 }
 
@@ -233,7 +234,8 @@ function updateFavoriteButtonsState() {
     }
     const hadithBtn = document.getElementById('hadith-fav-btn');
     if (hadithBtn) {
-        const id = 'hadith-' + (document.getElementById('hadith-book-select')?.value || '') + '-' + (currentHadithNum || 1);
+        const hadithBookEl = document.getElementById('hadith-book-select');
+        const id = 'hadith-' + ((hadithBookEl && hadithBookEl.value) || '') + '-' + (currentHadithNum || 1);
         hadithBtn.classList.toggle('active', isFavorited('hadith', id));
     }
     if (currentReciter && currentMoshaf && typeof renderSurahsGrid === 'function') {
@@ -309,8 +311,8 @@ function renderAccountPage() {
     }
     loggedOutEl.style.display = 'none';
     loggedInEl.style.display = '';
-    document.getElementById('account-page-name').textContent = accountUser?.name || '';
-    document.getElementById('account-page-email').textContent = accountUser?.email || '';
+    document.getElementById('account-page-name').textContent = (accountUser && accountUser.name) || '';
+    document.getElementById('account-page-email').textContent = (accountUser && accountUser.email) || '';
     renderAccountLastRead();
     renderAccountFavoritesList();
     renderAccountNotesList();

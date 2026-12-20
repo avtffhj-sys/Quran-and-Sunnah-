@@ -61,8 +61,19 @@
     function isDismissed() { return false; }
     function setDismissed() {}
 
+    function isNativeCapacitorApp() {
+        try {
+            if (window.Capacitor) {
+                if (typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) return true;
+                if (window.Capacitor.isNative === true) return true;
+            }
+        } catch (e) {}
+        return false;
+    }
+
     function isStandaloneApp() {
-        return window.matchMedia('(display-mode: standalone)').matches ||
+        return isNativeCapacitorApp() ||
+            window.matchMedia('(display-mode: standalone)').matches ||
             window.navigator.standalone === true;
     }
 
@@ -214,6 +225,7 @@
     var deferredPrompt = null;
 
     window.addEventListener('beforeinstallprompt', function (e) {
+        if (isNativeCapacitorApp()) return;
         e.preventDefault();
         /* نلتقط حدث المتصفح فقط لتفعيل زر "تثبيت" الحقيقي متى ما توفر،
            لكن ظهور البانر نفسه لا يعتمد على هذا الحدث إطلاقًا (انظر
@@ -380,6 +392,10 @@
     }
 
     window.addEventListener('load', function () {
+        if (isNativeCapacitorApp()) {
+            injectStyles();
+            return;
+        }
         injectStyles();
         initIosBanner();
         initDesktopButton();

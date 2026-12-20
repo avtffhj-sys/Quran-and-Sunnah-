@@ -62,7 +62,8 @@ function quickMurshidMessage(text) {
     sendMurshidMessage();
 }
 
-document.getElementById('murshid-input')?.addEventListener('keyup', (e) => {
+const murshidInputEl = document.getElementById('murshid-input');
+if (murshidInputEl) murshidInputEl.addEventListener('keyup', (e) => {
     if (e.key === 'Enter') sendMurshidMessage();
 });
 

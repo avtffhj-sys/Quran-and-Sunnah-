@@ -190,7 +190,8 @@ function changeLanguage(lang) {
     document.documentElement.setAttribute('dir', 'rtl'); // الواجهة ثابتة RTL دائماً
     applyTranslations(lang);
     try { localStorage.setItem('site-lang', lang); } catch (e) {}
-    document.getElementById('lang-menu')?.classList.remove('show');
+    const langMenuEl = document.getElementById('lang-menu');
+    if (langMenuEl) langMenuEl.classList.remove('show');
     setTimeout(() => { if (typeof refreshAllScrollHints === 'function') refreshAllScrollHints(); }, 150);
 }
 
