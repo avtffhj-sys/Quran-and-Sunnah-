@@ -104,9 +104,38 @@
         if (!title) { msg($('sendMsg'), 'العنوان مطلوب', false); return; }
         $('sendBtn').disabled = true;
         const { error } = await sb.from('announcements').insert({ title, body, url });
+        if (error) {
+            $('sendBtn').disabled = false;
+            msg($('sendMsg'), 'فشل الإرسال: ' + error.message, false);
+            return;
+        }
+
+        // بث الإشعار أيضاً لمشتركي المتصفح (Web Push) حتى عند إغلاق المتصفح أو عودة الإنترنت لاحقاً
+        let pushNote = '';
+        try {
+            const { data: { session } } = await sb.auth.getSession();
+            if (session && session.access_token) {
+                const res = await fetch('https://fatwa-api-p9op.onrender.com/api/push/broadcast', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + session.access_token
+                    },
+                    body: JSON.stringify({ title, body, url })
+                });
+                if (res.ok) {
+                    const stats = await res.json();
+                    pushNote = ' | متصفح (Web Push): وصل إلى ' + (stats.sent || 0);
+                } else {
+                    pushNote = ' | ملاحظة: خادم Web Push يحتاج تحديث ملف fatwa_api_server.py';
+                }
+            }
+        } catch (e) {
+            pushNote = ' | تعذر الاتصال بخادم Web Push مؤقتاً';
+        }
+
         $('sendBtn').disabled = false;
-        if (error) { msg($('sendMsg'), 'فشل الإرسال: ' + error.message, false); return; }
-        msg($('sendMsg'), 'تم إرسال الإشعار لكل التطبيقات النشطة ✔', true);
+        msg($('sendMsg'), 'تم إرسال الإشعار لتطبيقات الأندرويد ✔' + pushNote, true);
         $('title').value = ''; $('body').value = ''; $('url').value = './';
         loadRecent();
     };

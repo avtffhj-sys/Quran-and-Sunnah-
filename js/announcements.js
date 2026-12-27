@@ -24,6 +24,11 @@
         const url = row.url || './';
 
         if (isNative) {
+            try {
+                if (row && row.id && window.AndroidAnnouncements && typeof window.AndroidAnnouncements.markSeen === 'function') {
+                    window.AndroidAnnouncements.markSeen(Number(row.id));
+                }
+            } catch (e) {}
             await cap.Plugins.LocalNotifications.schedule({
                 notifications: [{
                     id: Date.now() % 2000000000,

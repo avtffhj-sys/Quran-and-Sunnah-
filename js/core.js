@@ -882,6 +882,9 @@ function switchPage(pageId, event, fromPopState) {
 
     // تحميل قائمة القرّاء والإذاعات فقط عند فتح صفحتيهما فعليًا (وليس فور
     // فتح الموقع) لتسريع بدء التشغيل دون حذف أي من الخدمتين
+    if (pageId === 'mushaf' && typeof ensureMushafLoaded === 'function') {
+        ensureMushafLoaded();
+    }
     if (pageId === 'quran' && typeof ensureRecitersLoaded === 'function') {
         ensureRecitersLoaded();
     }
@@ -900,6 +903,9 @@ function switchPage(pageId, event, fromPopState) {
 
     // إظهار/إخفاء شريط الصوت المصغّر حسب الصفحة الحالية: يظهر داخل قسم
     // "القرآن الكريم" فقط، ويختفي تلقائيًا في بقية الصفحات دون إيقاف الصوت
+    if (pageId === 'account' && typeof renderAccountPage === 'function') {
+        renderAccountPage();
+    }
     if (typeof syncGlobalPlayerVisibility === 'function') syncGlobalPlayerVisibility();
 
     // تسجيل الانتقال في تاريخ المتصفح (History API) حتى يكون زر/إيماءة "الرجوع"
@@ -918,38 +924,61 @@ function switchPage(pageId, event, fromPopState) {
     }
 }
 
+function closeTopOverlayIfAny() {
+    const modalOverlay = document.getElementById('app-modal-overlay');
+    if (modalOverlay && modalOverlay.classList.contains('open')) {
+        if (typeof closeAppModal === 'function') closeAppModal();
+        else modalOverlay.classList.remove('open');
+        return true;
+    }
+
+    const mushafThemeMenu = document.getElementById('mushaf-theme-menu');
+    if (mushafThemeMenu && mushafThemeMenu.classList.contains('open')) {
+        mushafThemeMenu.classList.remove('open');
+        const trig = document.getElementById('mushaf-theme-trigger-btn');
+        if (trig) trig.setAttribute('aria-expanded', 'false');
+        return true;
+    }
+
+    const mushafFrame = document.getElementById('mushaf-reader-frame');
+    if (mushafFrame && mushafFrame.classList.contains('mushaf-fullscreen')) {
+        if (typeof window.exitMushafFullscreen === 'function') window.exitMushafFullscreen();
+        else mushafFrame.classList.remove('mushaf-fullscreen');
+        return true;
+    }
+
+    const themeMenu = document.getElementById('theme-menu');
+    const langMenu = document.getElementById('lang-menu');
+    if ((themeMenu && themeMenu.classList.contains('show')) ||
+        (langMenu && langMenu.classList.contains('show'))) {
+        if (typeof closeHeaderDropdowns === 'function') closeHeaderDropdowns();
+        return true;
+    }
+
+    const activePage = document.querySelector('.page-view.active-page');
+    if (activePage && activePage.id === 'page-fatwa') {
+        const detailArea = document.getElementById('fatwa-detail-area');
+        if (detailArea && detailArea.style.display === 'block') {
+            if (typeof closeFatwaDetail === 'function') closeFatwaDetail();
+            else detailArea.style.display = 'none';
+            return true;
+        }
+    }
+
+    return false;
+}
+
 window.__handleNativeBack = function () {
     try {
-        const modalOverlay = document.getElementById('app-modal-overlay');
-        if (modalOverlay && modalOverlay.classList.contains('open')) {
-            if (typeof closeAppModal === 'function') closeAppModal();
-            else modalOverlay.classList.remove('open');
-            return 'handled';
-        }
-
-        const themeMenu = document.getElementById('theme-menu');
-        const langMenu = document.getElementById('lang-menu');
-        if ((themeMenu && themeMenu.classList.contains('show')) ||
-            (langMenu && langMenu.classList.contains('show'))) {
-            if (typeof closeHeaderDropdowns === 'function') closeHeaderDropdowns();
-            return 'handled';
-        }
+        if (closeTopOverlayIfAny()) return 'handled';
 
         const activePage = document.querySelector('.page-view.active-page');
-        if (activePage && activePage.id === 'page-fatwa') {
-            const detailArea = document.getElementById('fatwa-detail-area');
-            if (detailArea && detailArea.style.display === 'block') {
-                if (typeof closeFatwaDetail === 'function') closeFatwaDetail();
-                else detailArea.style.display = 'none';
-                return 'handled';
-            }
-        }
-
         if (activePage && activePage.id !== 'page-home') {
-            if (history.length > 1 && history.state && history.state.page !== 'home') {
+            if (history.length > 1 && history.state && history.state.page && history.state.page !== 'home') {
                 history.back();
             } else {
                 switchPage('home', null, true);
+                history.replaceState({ page: 'home' }, '', '#home');
             }
             return 'handled';
         }
@@ -958,20 +987,58 @@ window.__handleNativeBack = function () {
     return 'false';
 };
 
-// عند الضغط على زر/إيماءة الرجوع: نعرض الصفحة المخزّنة في حالة التاريخ بدل
-// السماح للمتصفح/التطبيق بالخروج من الموقع. إن لم توجد حالة مخزّنة (حالة
-// الدخول الأولى) نعتبرها الصفحة الرئيسية.
+// دالة مساعدة تحمي من إغلاق التطبيق عند الرجوع أثناء فتح نافذة أو وضع ملء الشاشة
+window.pushBackGuardState = function (overlayName) {
+    try {
+        const active = document.querySelector('.page-view.active-page');
+        const curPage = active ? active.id.replace(/^page-/, '') : 'home';
+        if (!history.state || history.state.overlay !== overlayName) {
+            history.pushState({ page: curPage, overlay: overlayName }, '', '#' + curPage);
+        }
+    } catch (e) {}
+};
+
+// عند الضغط على زر/إيماءة الرجوع في الهاتف أو المتصفح:
+// 1) نغلق أي نافذة منبثقة/ملء شاشة/قائمة مفتوحة أولاً دون مغادرة القسم.
+// 2) نعود خطوة واحدة للخلف في سجل التنقّل (history) حتى الوصول للرئيسية.
+// 3) لا يخرج من التطبيق إلا إذا كان المستخدم فعلاً على الصفحة الرئيسية دون أي نافذة مفتوحة.
 window.addEventListener('popstate', function (e) {
-    const targetPageId = (e.state && e.state.page) ? e.state.page : 'home';
+    if (closeTopOverlayIfAny()) {
+        return;
+    }
+    const hashPage = (location.hash || '').replace(/^#/, '');
+    const targetPageId = (e.state && e.state.page)
+        ? e.state.page
+        : (hashPage && document.getElementById('page-' + hashPage) ? hashPage : 'home');
     switchPage(targetPageId, null, true);
 });
 
-// عند أول تحميل للصفحة: نجعل حالة "الرئيسية" هي نقطة البداية في تاريخ
-// المتصفح، بحيث يحتاج المستخدم لضغطة رجوع فعلية إضافية بعد العودة للرئيسية
-// حتى يخرج من التطبيق (السلوك الطبيعي المتوقع)، بدل الخروج من أول ضغطة.
-if (!history.state) {
-    history.replaceState({ page: 'home' }, '', '#home');
-}
+// عند أول تحميل للصفحة: نضمن وجود الصفحة الرئيسية كقاعدة في تاريخ المتصفح
+// حتى لو دخل المستخدم مباشرة إلى قسم معيّن (مثل #mushaf أو #alerts).
+(function initHistoryStack() {
+    const initialHash = (location.hash || '').replace(/^#/, '');
+    const hasValidSection = initialHash && initialHash !== 'home' && !!document.getElementById('page-' + initialHash);
+    if (!history.state) {
+        if (hasValidSection) {
+            history.replaceState({ page: 'home' }, '', '#home');
+            history.pushState({ page: initialHash }, '', '#' + initialHash);
+        } else {
+            history.replaceState({ page: 'home' }, '', '#home');
+        }
+    }
+    // ربط زر الرجوع الأصلي في أندرويد عند التشغيل كتطبيق Capacitor
+    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App &&
+        typeof window.Capacitor.Plugins.App.addListener === 'function') {
+        try {
+            window.Capacitor.Plugins.App.addListener('backButton', function () {
+                const res = window.__handleNativeBack();
+                if (res === 'exit' && typeof window.Capacitor.Plugins.App.exitApp === 'function') {
+                    window.Capacitor.Plugins.App.exitApp();
+                }
+            });
+        } catch (err) {}
+    }
+})();
 
 // تمرير أفقي سلس لعناصر القائمة عبر عجلة الفأرة (تجربة أكثر احترافية على سطح المكتب)
 const navLinksEl = document.querySelector('.nav-links');

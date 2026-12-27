@@ -515,38 +515,145 @@ function updatePushSubscribeUI(isSubscribed) {
     const btn = document.getElementById('push-subscribe-btn');
     const btnText = document.getElementById('push-subscribe-btn-text');
     const desc = document.getElementById('push-status-desc');
+    const permBadge = document.getElementById('push-perm-status-badge');
+    const backendHint = document.getElementById('push-backend-hint');
+    const supported = ('Notification' in window);
+    const perm = supported ? Notification.permission : 'unsupported';
+    const hasRealPermission = perm === 'granted';
+    const active = !!isSubscribed && hasRealPermission;
+
+    if (permBadge) {
+        permBadge.className = 'mushaf-notif-status';
+        if (active) {
+            permBadge.textContent = 'مشترك — إشعارات التطبيق مفعّلة';
+            permBadge.classList.add('is-on');
+            permBadge.onclick = null;
+        } else if (perm === 'granted') {
+            permBadge.textContent = 'إذن المتصفح: مسموح';
+            permBadge.classList.add('is-ready');
+            permBadge.onclick = null;
+        } else if (perm === 'denied') {
+            permBadge.textContent = 'إذن المتصفح: مرفوض (اضغط للطريقة)';
+            permBadge.classList.add('is-denied');
+            permBadge.onclick = function () {
+                if (typeof window.openNotificationSettingsGuide === 'function') window.openNotificationSettingsGuide();
+            };
+        } else if (perm === 'unsupported') {
+            permBadge.textContent = 'المتصفح لا يدعم إشعارات الويب';
+            permBadge.classList.add('is-fallback');
+            permBadge.onclick = null;
+        } else {
+            permBadge.textContent = 'إذن المتصفح: لم يُفعّل بعد';
+            permBadge.classList.add('is-pending');
+            permBadge.onclick = null;
+        }
+    }
+
+    if (backendHint) {
+        if (active) {
+            backendHint.textContent = 'جهازك مسجّل بنجاح لتلقي إشعارات المنصة الفورية حتى عند إغلاق التطبيق.';
+        } else if (perm === 'granted') {
+            backendHint.textContent = 'إذن المتصفح مسموح وتستطيع تجربة الإشعار الآن. لتلقي الإشعارات عند إغلاق التطبيق تماماً يجب أن يكون خادم الإشعارات متاحاً على (' + BACKEND_BASE_URL + ').';
+        } else if (perm === 'denied') {
+            backendHint.textContent = 'تم رفض الإذن سابقاً في المتصفح — اضغط "طريقة التفعيل من المتصفح" للسماح به.';
+        } else {
+            backendHint.textContent = 'اضغط "تفعيل إشعارات التطبيق" ثم اختر "سماح (Allow)" عند ظهور رسالة المتصفح.';
+        }
+    }
+
     if (!btn || !btnText || !desc) return;
-    if (isSubscribed) {
-        btnText.textContent = 'الإشعارات مُفعّلة على هذا الجهاز';
+    if (active) {
+        btnText.textContent = 'إشعارات التطبيق مُفعّلة';
         btn.classList.add('active-reminder');
-        desc.textContent = 'سيصلك إشعار فوري على هذا الجهاز عند إضافة محتوى جديد أو صدور تحديث للمنصة.';
-    } else {
-        btnText.textContent = 'تفعيل إشعارات التحديثات';
+        desc.textContent = 'سيصلك إشعار فوري على هذا الجهاز عند إضافة محتوى جديد أو صدور تحديث للمنصة، حتى لو كان التطبيق مغلقًا.';
+    } else if (perm === 'denied') {
+        btnText.textContent = 'الإذن مرفوض من المتصفح';
         btn.classList.remove('active-reminder');
-        desc.textContent = 'فعّل الإشعارات لتصلك رسالة فورية على جهازك عند إضافة محتوى جديد أو تحديث للمنصة، حتى لو كان التطبيق مغلقًا.';
+        desc.textContent = 'تم رفض إذن الإشعارات في المتصفح. لتفعيلها: اضغط أيقونة القفل/الإعدادات بجانب رابط الموقع واسمح بالإشعارات ثم أعد تحميل الصفحة.';
+    } else {
+        btnText.textContent = 'تفعيل إشعارات التطبيق';
+        btn.classList.remove('active-reminder');
+        desc.textContent = 'فعّل إشعارات التطبيق لتصلك رسالة فورية على جهازك عند إضافة محتوى جديد أو تحديث للمنصة، حتى لو كان التطبيق مغلقًا.';
+    }
+}
+
+async function testAppNotification() {
+    if (!('Notification' in window)) {
+        showToast('هذا المتصفح لا يدعم إشعارات الويب');
+        return;
+    }
+    if (Notification.permission === 'denied') {
+        updatePushSubscribeUI(false);
+        if (typeof window.openNotificationSettingsGuide === 'function') window.openNotificationSettingsGuide();
+        else showToast('إذن الإشعارات مرفوض — فعّله من إعدادات المتصفح');
+        return;
+    }
+    if (Notification.permission !== 'granted') {
+        const perm = await Notification.requestPermission();
+        updatePushSubscribeUI(false);
+        if (perm !== 'granted') {
+            showToast('يجب السماح بالإشعارات لعرض إشعار تجريبي');
+            return;
+        }
+    }
+    const title = 'منصة القرآن والسنة';
+    const options = {
+        body: 'تم تفعيل تلقي إشعارات التطبيق بنجاح على هذا المتصفح!',
+        icon: './icon-192.png',
+        badge: './icon-192.png',
+        tag: 'app-test-notification',
+        dir: 'rtl',
+        lang: 'ar',
+        data: { url: './index.html' }
+    };
+    try {
+        if ('serviceWorker' in navigator) {
+            const reg = await navigator.serviceWorker.ready;
+            await reg.showNotification(title, options);
+        } else {
+            new Notification(title, options);
+        }
+        showToast('تم إرسال إشعار التطبيق التجريبي بنجاح');
+    } catch (e) {
+        try {
+            new Notification(title, options);
+            showToast('تم إرسال إشعار التطبيق التجريبي بنجاح');
+        } catch (err) {
+            showToast('تعذر عرض الإشعار على هذا الجهاز');
+        }
     }
 }
 
 async function subscribeToPushNotifications() {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-        showToast('الإشعارات غير مدعومة على هذا الجهاز/المتصفح');
-        return;
+        showToast('إشعارات الخلفية غير مدعومة على هذا المتصفح — سيتم استخدام التذكير داخل التطبيق.');
+        return false;
     }
     if (VAPID_PUBLIC_KEY.startsWith('REPLACE-WITH')) {
-        showToast('لم يتم إعداد الإشعارات من قِبل مالك الموقع بعد');
-        return;
+        showToast('لم يتم إعداد مفتاح إشعارات الدفع بعد');
+        return false;
+    }
+    if (Notification.permission === 'denied') {
+        updatePushSubscribeUI(false);
+        if (typeof window.openNotificationSettingsGuide === 'function') {
+            window.openNotificationSettingsGuide();
+        } else {
+            showToast('إذن الإشعارات مرفوض — فعّله من إعدادات المتصفح');
+        }
+        return false;
     }
     try {
-        const permission = await Notification.requestPermission();
+        const permission = Notification.permission === 'granted'
+            ? 'granted'
+            : await Notification.requestPermission();
         if (permission !== 'granted') {
-            showToast('يجب السماح بالإشعارات لتفعيل هذه الميزة');
-            return;
+            updatePushSubscribeUI(false);
+            showToast('يجب السماح بالإشعارات لتفعيل إشعارات الخلفية');
+            return false;
         }
         const reg = await navigator.serviceWorker.ready;
         let subscription = await reg.pushManager.getSubscription();
         if (subscription && !subscriptionKeyMatches(subscription)) {
-            // اشتراك قديم بمفتاح VAPID سابق: يجب إلغاؤه أولًا وإلا فستفشل
-            // محاولة الاشتراك بالمفتاح الجديد (المتصفح يسمح باشتراك واحد فقط)
             await subscription.unsubscribe();
             subscription = null;
         }
@@ -556,26 +663,35 @@ async function subscribeToPushNotifications() {
                 applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
             });
         }
-        await fetch(BACKEND_BASE_URL + '/api/push/subscribe', {
+        const resp = await fetch(BACKEND_BASE_URL + '/api/push/subscribe', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(subscription)
         });
+        if (!resp.ok) {
+            throw new Error('subscribe_http_' + resp.status);
+        }
         updatePushSubscribeUI(true);
-        showToast('تم تفعيل إشعارات التحديثات بنجاح');
+        showToast('تم تفعيل إشعارات الخلفية بنجاح');
+        return true;
     } catch (e) {
         console.warn('تعذر تفعيل إشعارات الدفع', e);
-        showToast('حدث خطأ أثناء تفعيل الإشعارات، حاول لاحقًا');
+        showToast('تم تفعيل إذن المتصفح، لكن تعذر الاتصال بخادم إشعارات الخلفية حالياً');
+        updatePushSubscribeUI(false);
+        return false;
     }
 }
 
-// عند تحميل الصفحة: تحقق بصمت هل هذا الجهاز مشترك أصلًا لتحديث شكل الزر فورًا.
-// كذلك: إن كان الاشتراك الموجود مرتبطًا بمفتاح VAPID قديم (تغيّر على
-// الخادم بعد اشتراك هذا الجهاز)، نعيد الاشتراك تلقائيًا بصمت بالمفتاح
-// الصحيح — طالما الإذن (Notification permission) ممنوح أصلًا، هذا لا
-// يتطلب أي تفاعل جديد من المستخدم، ويمنع تكرار خطأ 403 مستقبلًا.
 (function checkExistingPushSubscription() {
-    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+        updatePushSubscribeUI(false);
+        return;
+    }
+    if (Notification.permission !== 'granted') {
+        updatePushSubscribeUI(false);
+        return;
+    }
+    updatePushSubscribeUI(false);
     navigator.serviceWorker.ready.then(async (reg) => {
         let sub = await reg.pushManager.getSubscription();
         if (sub && !subscriptionKeyMatches(sub)) {
@@ -595,8 +711,49 @@ async function subscribeToPushNotifications() {
                 sub = null;
             }
         }
-        if (sub) updatePushSubscribeUI(true);
+        updatePushSubscribeUI(!!sub);
     }).catch(() => {});
+})();
+
+/* ---------- شريط ترحيبي لتفعيل إشعارات التطبيق بضغطة واحدة ---------- */
+const NOTIF_DISMISS_KEY = 'notif_prompt_dismissed_at';
+const NOTIF_DISMISS_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 أيام
+
+function hideWelcomeNotifBanner() {
+    const banner = document.getElementById('notif-welcome-banner');
+    if (banner) banner.classList.remove('show');
+}
+
+async function acceptWelcomeNotifPrompt() {
+    hideWelcomeNotifBanner();
+    await subscribeToPushNotifications();
+    if ('Notification' in window && Notification.permission !== 'default') {
+        try { localStorage.removeItem(NOTIF_DISMISS_KEY); } catch (e) {}
+    }
+}
+
+function dismissWelcomeNotifPrompt() {
+    hideWelcomeNotifBanner();
+    try { localStorage.setItem(NOTIF_DISMISS_KEY, String(Date.now())); } catch (e) {}
+}
+
+(function maybeShowWelcomeNotifBanner() {
+    if (!('Notification' in window) || Notification.permission !== 'default') return;
+    try {
+        const lastDismiss = parseInt(localStorage.getItem(NOTIF_DISMISS_KEY) || '0', 10);
+        if (lastDismiss && (Date.now() - lastDismiss) < NOTIF_DISMISS_TTL_MS) return;
+    } catch (e) {}
+
+    const showIt = () => {
+        if (!('Notification' in window) || Notification.permission !== 'default') return;
+        const banner = document.getElementById('notif-welcome-banner');
+        if (banner) banner.classList.add('show');
+    };
+    if (document.readyState === 'complete') {
+        setTimeout(showIt, 2500);
+    } else {
+        window.addEventListener('load', () => setTimeout(showIt, 2500), { once: true });
+    }
 })();
 
 /* ---------- بطاقة التهنئة السريعة ---------- */

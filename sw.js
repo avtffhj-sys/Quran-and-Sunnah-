@@ -19,7 +19,7 @@
       الخاصة بالوسائط.
 ============================================================ */
 
-const CACHE_VERSION = 'v16';
+const CACHE_VERSION = 'v39';
 const APP_SHELL_CACHE = `quran-sunnah-shell-${CACHE_VERSION}`;
 const API_CACHE = `quran-sunnah-api-${CACHE_VERSION}`;
 const MAX_API_CACHE_ENTRIES = 60;
@@ -33,7 +33,12 @@ const APP_SHELL_URLS = [
     './apple-touch-icon.png',
     './icon-192.png',
     './icon-512.png',
-    'https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Amiri:wght@400;700&family=Scheherazade+New:wght@400;700&display=swap',
+    './css/style.css?v=38',
+    './js/core.js?v=29',
+    './js/mushaf.js?v=39',
+    './js/account-misc.js?v=34',
+    './data/mushaf-uthmani.json',
+    'https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Tajawal:wght@300;400;500;700;800&family=Amiri+Quran&family=Amiri:wght@400;700&family=Scheherazade+New:wght@400;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap',
     'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css'
 ];
 
@@ -203,10 +208,12 @@ self.addEventListener('push', (event) => {
         body: data.body || '',
         icon: data.icon || './icon-192.png',
         badge: './icon-192.png',
+        tag: data.tag || 'quran-sunnah-push',
+        renotify: !!data.renotify,
         dir: 'rtl',
         lang: 'ar',
         vibrate: [100, 50, 100],
-        data: { url: data.url || './' }
+        data: { url: data.url || './', section: data.section || '' }
     };
 
     event.waitUntil(self.registration.showNotification(title, options));
@@ -230,11 +237,15 @@ self.addEventListener('notificationclick', (event) => {
 
     event.notification.close();
     const targetUrl = (event.notification.data && event.notification.data.url) || './';
+    const targetSection = (event.notification.data && event.notification.data.section) || '';
 
     event.waitUntil(
         self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
             for (const client of clientList) {
                 if (client.url.includes(self.registration.scope) && 'focus' in client) {
+                    if (targetSection) {
+                        try { client.postMessage({ type: 'open-section', section: targetSection }); } catch (e) {}
+                    }
                     return client.focus();
                 }
             }

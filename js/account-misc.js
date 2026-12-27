@@ -42,6 +42,9 @@ async function initAccountSystem() {
     }
     renderAccountPage();
     updateFavoriteButtonsState();
+    if (accountData.lastSurah && accountData.lastSurah.mushaf && typeof applySyncedMushafState === 'function') {
+        applySyncedMushafState(accountData.lastSurah.mushaf);
+    }
 }
 
 function updateAccountButtonUI() {
@@ -270,10 +273,22 @@ function deleteAccountNote(id) {
 
 /* ---------- تتبّع "آخر ما تابعته" (يُستدعى من مشغّل السور ومن عارض الحديث) ---------- */
 function recordLastSurah(index, name, reciterName) {
+    const existingMushaf = (accountData.lastSurah && accountData.lastSurah.mushaf) ? accountData.lastSurah.mushaf : null;
     accountData.lastSurah = { index, name, reciterName: reciterName || '', at: Date.now() };
+    if (existingMushaf) accountData.lastSurah.mushaf = existingMushaf;
     if (isLoggedIn()) queueAccountSync();
     updateFavoriteButtonsState();
     renderAccountLastRead();
+}
+
+function syncMushafStateToAccount(mushafState) {
+    if (!mushafState || !isLoggedIn()) return;
+    if (!accountData.lastSurah) {
+        accountData.lastSurah = { mushaf: mushafState };
+    } else {
+        accountData.lastSurah.mushaf = mushafState;
+    }
+    queueAccountSync();
 }
 
 function recordLastHadith(book, num, title) {
@@ -299,6 +314,254 @@ function resumeLastHadith() {
     fetchHadithFromApi(accountData.lastHadith.num);
 }
 
+/* ---------- ميزات حسابي الإضافية (تعمل بدون إنترنت ومجانية 100%) ---------- */
+const ACC_GOALS_KEY = 'account_daily_goals_v1';
+const ACC_DEFAULT_GOALS = [
+    { id: 'wird', label: 'قراءة الورد اليومي من القرآن' },
+    { id: 'azkar', label: 'أذكار الصباح والمساء' },
+    { id: 'hadith', label: 'قراءة حديث نبوي والتدبر فيه' },
+    { id: 'dua', label: 'دعاء أو صدقة ولو يسيرة' }
+];
+let accountFavFilter = 'all';
+
+function accTodayKey() {
+    const d = new Date();
+    const m = String(d.getMonth() + 1);
+    const day = String(d.getDate());
+    return d.getFullYear() + '-' + (m.length < 2 ? '0' + m : m) + '-' + (day.length < 2 ? '0' + day : day);
+}
+
+function readLocalMushafState() {
+    try { return JSON.parse(localStorage.getItem('mushaf_khatma_state_v1') || '{}') || {}; }
+    catch (e) { return {}; }
+}
+
+function loadDailyGoalsState() {
+    const tk = accTodayKey();
+    try {
+        const parsed = JSON.parse(localStorage.getItem(ACC_GOALS_KEY) || '{}');
+        if (parsed && parsed.date === tk && parsed.done && typeof parsed.done === 'object') return parsed;
+    } catch (e) {}
+    return { date: tk, done: {} };
+}
+
+function toggleAccountDailyGoal(goalId) {
+    const st = loadDailyGoalsState();
+    st.done[goalId] = !st.done[goalId];
+    try { localStorage.setItem(ACC_GOALS_KEY, JSON.stringify(st)); } catch (e) {}
+    renderAccountDailyGoals();
+}
+
+function renderAccountDailyGoals() {
+    const list = document.getElementById('account-goals-list');
+    const prog = document.getElementById('acc-goals-progress');
+    const fill = document.getElementById('acc-goals-fill');
+    if (!list) return;
+    const st = loadDailyGoalsState();
+    let doneCount = 0;
+    list.innerHTML = ACC_DEFAULT_GOALS.map(g => {
+        const checked = !!st.done[g.id];
+        if (checked) doneCount++;
+        return `<label class="account-goal-item${checked ? ' done' : ''}">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleAccountDailyGoal('${g.id}')">
+            <span>${escapeHtml(g.label)}</span>
+        </label>`;
+    }).join('');
+    const total = ACC_DEFAULT_GOALS.length;
+    if (prog) prog.textContent = doneCount + ' / ' + total;
+    if (fill) fill.style.width = Math.round((doneCount / total) * 100) + '%';
+}
+
+function resumeLastMushafPage() {
+    const ms = readLocalMushafState();
+    switchPage('mushaf', null);
+    if (ms && ms.bookmarkPage && typeof showToast === 'function') {
+        showToast('متابعة القراءة من ' + (ms.bookmarkLabel || ('صفحة ' + ms.bookmarkPage)));
+    }
+}
+
+function renderAccountStatsAndBookmarks() {
+    const ms = readLocalMushafState();
+    const readPages = Math.min(604, parseInt(ms.readPages || 0, 10) || 0);
+    const pct = Math.round((readPages / 604) * 100);
+    const streak = parseInt(ms.streakDays || 0, 10) || 0;
+    const bms = Array.isArray(ms.bookmarks) ? ms.bookmarks : [];
+
+    const kVal = document.getElementById('acc-stat-khatma');
+    const kSub = document.getElementById('acc-stat-khatma-sub');
+    const sVal = document.getElementById('acc-stat-streak');
+    const bVal = document.getElementById('acc-stat-bookmarks');
+    const fnVal = document.getElementById('acc-stat-favs-notes');
+    const mLast = document.getElementById('account-last-mushaf-val');
+    if (kVal) kVal.textContent = pct + '%';
+    if (kSub) kSub.textContent = 'تقدم الختمة (' + readPages + ' / 604)';
+    if (sVal) sVal.textContent = streak + ' يوم';
+    if (bVal) bVal.textContent = String(bms.length);
+    if (fnVal) fnVal.textContent = accountData.favorites.length + ' / ' + accountData.notes.length;
+    if (mLast) mLast.textContent = ms.bookmarkLabel || ('صفحة ' + (ms.bookmarkPage || 1));
+
+    const bmList = document.getElementById('account-mushaf-bookmarks-list');
+    if (!bmList) return;
+    if (!bms.length) {
+        bmList.innerHTML = '<div class="account-empty">لا توجد علامات مرجعية محفوظة بعد. اضغط على أي آية داخل المصحف لحفظها هنا.</div>';
+        return;
+    }
+    bmList.innerHTML = bms.slice(0, 8).map(bm => `
+        <div class="account-list-item account-bm-item" onclick="openMushafPageFromAccount(${parseInt(bm.page, 10) || 1})">
+            <div style="min-width:0; flex:1;">
+                <div class="txt"><i class="fa-solid fa-bookmark" style="color:var(--primary); margin-left:6px;"></i>${escapeHtml(bm.surahName || ('صفحة ' + bm.page))}${bm.ayahNum ? (' • الآية ' + bm.ayahNum) : ''}</div>
+                <div class="sub">صفحة ${bm.page}${bm.snippet ? (' — ' + escapeHtml(String(bm.snippet).slice(0, 55))) : ''}</div>
+            </div>
+            <i class="fa-solid fa-chevron-left" style="color:var(--text-muted); font-size:0.8rem;"></i>
+        </div>`).join('');
+}
+
+function openMushafPageFromAccount(pageNum) {
+    try {
+        const ms = readLocalMushafState();
+        ms.currentPage = Math.max(1, Math.min(604, parseInt(pageNum, 10) || 1));
+        localStorage.setItem('mushaf_khatma_state_v1', JSON.stringify(ms));
+    } catch (e) {}
+    switchPage('mushaf', null);
+    setTimeout(() => {
+        const pInput = document.getElementById('mushaf-page-input');
+        if (pInput) {
+            pInput.value = String(pageNum);
+            pInput.dispatchEvent(new Event('change'));
+        }
+    }, 350);
+}
+
+function switchAccountSectionTab(tabName) {
+    const tabBtns = document.querySelectorAll('#account-section-tabs button[data-acc-tab]');
+    tabBtns.forEach(b => b.classList.toggle('active', b.getAttribute('data-acc-tab') === tabName));
+    const panes = document.querySelectorAll('#account-page-logged-in .account-tab-pane[data-acc-pane]');
+    panes.forEach(p => p.classList.toggle('active', p.getAttribute('data-acc-pane') === tabName));
+}
+
+function setAccountFavFilter(filter) {
+    accountFavFilter = filter || 'all';
+    const btns = document.querySelectorAll('#account-fav-filters button');
+    btns.forEach(b => b.classList.toggle('active', b.getAttribute('data-fav-filter') === accountFavFilter));
+    renderAccountFavoritesList();
+}
+
+function openEditAccountNameModal() {
+    const modalBox = document.getElementById('app-modal-box');
+    const overlay = document.getElementById('app-modal-overlay');
+    if (!modalBox || !overlay || !accountUser) return;
+    modalBox.innerHTML = `
+        <div class="app-modal-header">
+            <h3><i class="fa-solid fa-pen"></i> تعديل الاسم</h3>
+            <button class="app-modal-close" onclick="closeAppModal()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="app-modal-body">
+            <form class="account-form" onsubmit="return saveEditedAccountName(event)">
+                <input type="text" id="account-edit-name-input" value="${escapeHtml(accountUser.name || '')}" minlength="2" maxlength="60" required placeholder="اكتب اسمك الجديد">
+                <button type="submit" class="btn-primary" style="justify-content:center;"><i class="fa-solid fa-check"></i> حفظ الاسم</button>
+            </form>
+        </div>`;
+    overlay.classList.add('open');
+}
+
+function saveEditedAccountName(e) {
+    e.preventDefault();
+    const inp = document.getElementById('account-edit-name-input');
+    const newName = sanitizeTextInput(inp ? inp.value : '', 60);
+    if (!newName || newName.length < 2) return false;
+    accountUser = Object.assign({}, accountUser || {}, { name: newName });
+    try { localStorage.setItem('account_user', JSON.stringify(accountUser)); } catch (err) {}
+    updateAccountButtonUI();
+    renderAccountPage();
+    closeAppModal();
+    if (typeof showToast === 'function') showToast('تم تحديث الاسم بنجاح');
+    return false;
+}
+
+function copyAccountNote(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('تم نسخ الملاحظة')).catch(() => {});
+    } else {
+        try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('تم نسخ الملاحظة');
+        } catch (e) {}
+    }
+}
+
+function toggleSiteDarkModeFromAccount() {
+    const btn = document.getElementById('mode-toggle-btn');
+    if (btn) btn.click();
+}
+
+function exportMyAccountBackup() {
+    try {
+        const backup = {
+            app: 'quran-sunnah',
+            exportedAt: new Date().toISOString(),
+            accountUser: accountUser,
+            accountData: accountData,
+            mushafState: readLocalMushafState(),
+            dailyGoals: loadDailyGoalsState()
+        };
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'quran-sunnah-backup-' + accTodayKey() + '.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        if (typeof showToast === 'function') showToast('تم تنزيل النسخة الاحتياطية بنجاح');
+    } catch (e) {
+        if (typeof showToast === 'function') showToast('تعذر تصدير النسخة الاحتياطية');
+    }
+}
+
+function triggerImportAccountBackup() {
+    const inp = document.getElementById('account-import-file');
+    if (inp) inp.click();
+}
+
+function handleImportAccountBackup(e) {
+    const file = e && e.target && e.target.files ? e.target.files[0] : null;
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function () {
+        try {
+            const data = JSON.parse(String(reader.result || '{}'));
+            if (data.mushafState && typeof data.mushafState === 'object') {
+                localStorage.setItem('mushaf_khatma_state_v1', JSON.stringify(data.mushafState));
+                if (typeof applySyncedMushafState === 'function') applySyncedMushafState(data.mushafState);
+            }
+            if (data.dailyGoals && typeof data.dailyGoals === 'object') {
+                localStorage.setItem(ACC_GOALS_KEY, JSON.stringify(data.dailyGoals));
+            }
+            if (data.accountData && typeof data.accountData === 'object') {
+                accountData = {
+                    favorites: Array.isArray(data.accountData.favorites) ? data.accountData.favorites : accountData.favorites,
+                    notes: Array.isArray(data.accountData.notes) ? data.accountData.notes : accountData.notes,
+                    lastSurah: data.accountData.lastSurah || accountData.lastSurah,
+                    lastHadith: data.accountData.lastHadith || accountData.lastHadith
+                };
+                queueAccountSync();
+            }
+            renderAccountPage();
+            if (typeof showToast === 'function') showToast('تمت استعادة النسخة الاحتياطية بنجاح');
+        } catch (err) {
+            if (typeof showToast === 'function') showToast('ملف النسخة الاحتياطية غير صالح');
+        }
+        e.target.value = '';
+    };
+    reader.readAsText(file);
+}
+
 /* ---------- عرض صفحة "حسابي" ---------- */
 function renderAccountPage() {
     const loggedOutEl = document.getElementById('account-page-logged-out');
@@ -313,6 +576,15 @@ function renderAccountPage() {
     loggedInEl.style.display = '';
     document.getElementById('account-page-name').textContent = (accountUser && accountUser.name) || '';
     document.getElementById('account-page-email').textContent = (accountUser && accountUser.email) || '';
+    const avatarEl = document.getElementById('account-page-avatar');
+    if (avatarEl && accountUser && accountUser.name) {
+        const ch = String(accountUser.name).trim().charAt(0).toUpperCase();
+        avatarEl.textContent = ch || '';
+        avatarEl.style.fontWeight = '900';
+        avatarEl.style.fontSize = '1.25rem';
+    }
+    renderAccountStatsAndBookmarks();
+    renderAccountDailyGoals();
     renderAccountLastRead();
     renderAccountFavoritesList();
     renderAccountNotesList();
@@ -321,25 +593,33 @@ function renderAccountPage() {
 function renderAccountLastRead() {
     const surahVal = document.getElementById('account-last-surah-val');
     const hadithVal = document.getElementById('account-last-hadith-val');
-    if (surahVal) surahVal.textContent = accountData.lastSurah ? `سورة ${accountData.lastSurah.name}` : 'لم تستمع إلى شيء بعد';
+    const hasAudioSurah = accountData.lastSurah && accountData.lastSurah.name;
+    if (surahVal) surahVal.textContent = hasAudioSurah ? `سورة ${accountData.lastSurah.name}` : 'لم تستمع إلى شيء بعد';
     if (hadithVal) hadithVal.textContent = accountData.lastHadith ? accountData.lastHadith.title : 'لم تقرأ حديثًا بعد';
 }
 
 function renderAccountFavoritesList() {
     const list = document.getElementById('account-favorites-list');
     if (!list) return;
-    if (!accountData.favorites.length) {
-        list.innerHTML = '<div class="account-empty">لا توجد عناصر في المفضلة بعد. اضغط أيقونة النجمة عند أي سورة أو حديث لإضافته هنا.</div>';
+    const filtered = accountFavFilter === 'all'
+        ? accountData.favorites
+        : accountData.favorites.filter(f => f.type === accountFavFilter);
+    if (!filtered.length) {
+        list.innerHTML = accountData.favorites.length
+            ? '<div class="account-empty">لا توجد عناصر مطابقة لهذا التصنيف.</div>'
+            : '<div class="account-empty">لا توجد عناصر في المفضلة بعد. اضغط أيقونة النجمة عند أي سورة أو حديث لإضافته هنا.</div>';
         return;
     }
-    list.innerHTML = accountData.favorites.map(f => `
+    list.innerHTML = filtered.map(f => `
         <div class="account-list-item">
             <div>
-                <div class="txt"><i class="fa-solid ${f.type === 'surah' ? 'fa-book-quran' : 'fa-scroll'}" style="color:var(--primary); margin-inline-end:6px;"></i>${escapeHtml(f.title)}</div>
+                <div class="txt"><i class="fa-solid ${f.type === 'surah' ? 'fa-book-quran' : 'fa-scroll'}" style="color:var(--primary); margin-left:6px;"></i>${escapeHtml(f.title)}</div>
                 ${f.meta ? `<div class="sub">${escapeHtml(f.meta)}</div>` : ''}
             </div>
             <button class="del-btn" onclick="removeFavoriteById('${f.type}','${f.id}')" title="إزالة"><i class="fa-solid fa-trash"></i></button>
         </div>`).join('');
+    const fnVal = document.getElementById('acc-stat-favs-notes');
+    if (fnVal) fnVal.textContent = accountData.favorites.length + ' / ' + accountData.notes.length;
 }
 
 function renderAccountNotesList() {
@@ -349,11 +629,26 @@ function renderAccountNotesList() {
         list.innerHTML = '<div class="account-empty">لا توجد ملاحظات بعد.</div>';
         return;
     }
-    list.innerHTML = accountData.notes.map(n => `
+    list.innerHTML = accountData.notes.map(n => {
+        let dtStr = '';
+        if (n.addedAt) {
+            try { dtStr = new Date(n.addedAt).toLocaleDateString('ar-SA', { dateStyle: 'medium' }); } catch (e) {}
+        }
+        const safeText = escapeHtml(n.text).replace(/'/g, '&#39;');
+        return `
         <div class="account-list-item">
-            <div class="txt">${escapeHtml(n.text)}</div>
-            <button class="del-btn" onclick="deleteAccountNote('${n.id}')" title="حذف"><i class="fa-solid fa-trash"></i></button>
-        </div>`).join('');
+            <div style="min-width:0; flex:1;">
+                <div class="txt">${escapeHtml(n.text)}</div>
+                ${dtStr ? `<div class="sub">${escapeHtml(dtStr)}</div>` : ''}
+            </div>
+            <div class="account-note-actions">
+                <button class="del-btn" onclick="copyAccountNote(this.getAttribute('data-note'))" data-note="${safeText}" title="نسخ"><i class="fa-solid fa-copy"></i></button>
+                <button class="del-btn" onclick="deleteAccountNote('${n.id}')" title="حذف"><i class="fa-solid fa-trash"></i></button>
+            </div>
+        </div>`;
+    }).join('');
+    const fnVal = document.getElementById('acc-stat-favs-notes');
+    if (fnVal) fnVal.textContent = accountData.favorites.length + ' / ' + accountData.notes.length;
 }
 
 window.addEventListener('DOMContentLoaded', () => {

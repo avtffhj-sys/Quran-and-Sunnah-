@@ -49,8 +49,8 @@
          تسريع بدء التشغيل: نجلب هذين الملفين بأسلوب "غير معطّل للعرض" (preload ثم
          تفعيل كـ stylesheet بعد التحميل) بدل تحميلهما بشكل يوقف رسم الصفحة الأولى،
          مع الإبقاء على noscript كبديل كامل لأي متصفح لا يدعم onload على link. -->
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Tajawal:wght@300;400;500;700;800&family=Amiri:wght@400;700&family=Scheherazade+New:wght@400;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Tajawal:wght@300;400;500;700;800&family=Amiri:wght@400;700&family=Scheherazade+New:wght@400;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap"></noscript>
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Tajawal:wght@300;400;500;700;800&family=Amiri+Quran&family=Amiri:wght@400;700&family=Scheherazade+New:wght@400;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Tajawal:wght@300;400;500;700;800&family=Amiri+Quran&family=Amiri:wght@400;700&family=Scheherazade+New:wght@400;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap"></noscript>
 
     <!-- FontAwesome Icons: نفس أسلوب التحميل غير المعطّل للعرض، دون حذف أي أيقونة من المكتبة -->
     <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" onload="this.onload=null;this.rel='stylesheet'">
@@ -104,7 +104,7 @@
     <meta http-equiv="X-Content-Type-Options" content="nosniff">
     <meta name="referrer" content="strict-origin-when-cross-origin">
 
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v=38">
 </head>
 <body>
 
@@ -170,7 +170,8 @@
         <div class="nav-links-outer">
         <nav class="nav-links" data-scroll-hint>
             <a href="#" onclick="switchPage('home', event)" class="nav-item active" data-target="home"><i class="fa-solid fa-house"></i><span data-i18n="nav_home">الرئيسية</span></a>
-            <a href="#" onclick="switchPage('quran', event)" class="nav-item" data-target="quran"><i class="fa-solid fa-book-quran"></i><span data-i18n="nav_quran">القرآن الكريم</span></a>
+            <a href="#" onclick="switchPage('mushaf', event)" class="nav-item" data-target="mushaf"><i class="fa-solid fa-book-open-reader"></i><span data-i18n="nav_mushaf">المصحف والختمة</span></a>
+            <a href="#" onclick="switchPage('quran', event)" class="nav-item" data-target="quran"><i class="fa-solid fa-book-quran"></i><span data-i18n="nav_quran">تلاوات القرآن</span></a>
             <a href="#" onclick="switchPage('tafseer', event)" class="nav-item" data-target="tafseer"><i class="fa-solid fa-book-open"></i><span data-i18n="nav_tafseer">التفسير</span></a>
             <a href="#" onclick="switchPage('hadith', event)" class="nav-item" data-target="hadith"><i class="fa-solid fa-scroll"></i><span data-i18n="nav_hadith">الحديث</span></a>
             <a href="#" onclick="switchPage('azkar', event)" class="nav-item" data-target="azkar"><i class="fa-solid fa-hands-praying"></i><span data-i18n="nav_azkar">الأذكار</span></a>
@@ -441,10 +442,322 @@
             </section>
         </div>
 
-        <!-- 2. القرآن الكريم[cite: 4] -->
+        <!-- 2. المصحف والختمة (يعمل بدون إنترنت بالكامل) -->
+        <section id="page-mushaf" class="page-view mushaf-section-themed" data-mtheme="mist">
+            <div class="section-header mushaf-section-head">
+                <div class="section-title"><i class="fa-solid fa-book-open-reader"></i><span data-i18n="title_mushaf">المصحف الشريف والختمة (بدون إنترنت)</span></div>
+            </div>
+
+            <!-- تبويبات رئيسية هادئة تمنع التشتت وتُظهر صفحة المصحف مباشرة -->
+            <div class="mushaf-main-tabs" id="mushaf-main-tabs" role="tablist">
+                <button type="button" class="mushaf-main-tab active" data-mmain="read" onclick="switchMushafMainTab('read')"><i class="fa-solid fa-book-open"></i> القراءة</button>
+                <button type="button" class="mushaf-main-tab" data-mmain="khatma" onclick="switchMushafMainTab('khatma')"><i class="fa-solid fa-award"></i> الختمة والتذكير</button>
+                <button type="button" class="mushaf-main-tab" data-mmain="index" onclick="switchMushafMainTab('index')"><i class="fa-solid fa-list"></i> الفهرس والبحث</button>
+            </div>
+
+            <!-- شريط التنبيه البديل داخل التطبيق -->
+            <div class="mushaf-inapp-alert" id="mushaf-inapp-alert" style="display:none;" role="status">
+                <div class="mushaf-inapp-alert-text">
+                    <i class="fa-solid fa-bell-concierge"></i>
+                    <span id="mushaf-inapp-alert-msg"></span>
+                </div>
+                <div class="mushaf-inapp-alert-actions">
+                    <button type="button" class="mushaf-btn mushaf-btn-primary" id="mushaf-inapp-go-btn">متابعة القراءة</button>
+                    <button type="button" class="mushaf-icon-btn" id="mushaf-inapp-close-btn" title="إغلاق"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+            </div>
+
+            <!-- اللوحة 1: الختمة والتذكير (تجمع التقدم + الإحصائيات + التذكير في مكان واحد مرتّب) -->
+            <div class="mushaf-main-pane" data-mpane="khatma">
+                <div class="mushaf-card mushaf-khatma-card" id="mushaf-khatma-card">
+                    <div class="mushaf-khatma-top">
+                        <div class="mushaf-khatma-title-wrap">
+                            <h3><i class="fa-solid fa-award"></i> متابعة الختمة اليومية</h3>
+                            <span class="mushaf-khatma-badge" id="khatma-status-badge">ختمة 30 يوماً</span>
+                        </div>
+                        <div class="mushaf-khatma-actions">
+                            <select id="khatma-days-select" class="select-custom mushaf-compact-select" title="مدة الختمة">
+                                <option value="15">ختمة 15 يوماً (40 صفحة/يوم)</option>
+                                <option value="30" selected>ختمة 30 يوماً (20 صفحة/يوم)</option>
+                                <option value="60">ختمة 60 يوماً (10 صفحات/يوم)</option>
+                                <option value="90">ختمة 90 يوماً (7 صفحات/يوم)</option>
+                            </select>
+                            <button type="button" class="mushaf-btn mushaf-btn-primary" id="khatma-complete-wird-btn"><i class="fa-solid fa-check"></i> إتمام ورد اليوم</button>
+                            <button type="button" class="mushaf-btn mushaf-btn-soft" id="khatma-dua-btn"><i class="fa-solid fa-hands-praying"></i> دعاء الختم</button>
+                            <button type="button" class="mushaf-btn mushaf-btn-soft" id="khatma-reset-btn" title="بدء ختمة جديدة"><i class="fa-solid fa-rotate-right"></i> ختمة جديدة</button>
+                        </div>
+                    </div>
+                    <div class="mushaf-progress-wrap">
+                        <div class="mushaf-progress-bar"><div class="mushaf-progress-fill" id="khatma-progress-fill" style="width:0%"></div></div>
+                        <span class="mushaf-progress-pct" id="khatma-progress-pct">0%</span>
+                    </div>
+                </div>
+
+                <div class="mushaf-stats-grid" id="khatma-stats-row">
+                    <div class="mushaf-stat-card">
+                        <div class="mushaf-stat-icon"><i class="fa-solid fa-chart-pie"></i></div>
+                        <div class="mushaf-stat-info">
+                            <span class="mushaf-stat-label">نسبة الإنجاز</span>
+                            <strong class="mushaf-stat-val" id="khatma-stat-pct">0%</strong>
+                        </div>
+                    </div>
+                    <div class="mushaf-stat-card">
+                        <div class="mushaf-stat-icon"><i class="fa-solid fa-book-open"></i></div>
+                        <div class="mushaf-stat-info">
+                            <span class="mushaf-stat-label">الصفحات المقروءة</span>
+                            <strong class="mushaf-stat-val" dir="ltr"><span id="khatma-read-pages">0</span> / 604</strong>
+                        </div>
+                    </div>
+                    <div class="mushaf-stat-card">
+                        <div class="mushaf-stat-icon"><i class="fa-solid fa-calendar-day"></i></div>
+                        <div class="mushaf-stat-info">
+                            <span class="mushaf-stat-label">الورد اليومي</span>
+                            <strong class="mushaf-stat-val"><span id="khatma-daily-wird">20</span> صفحة</strong>
+                        </div>
+                    </div>
+                    <div class="mushaf-stat-card">
+                        <div class="mushaf-stat-icon"><i class="fa-solid fa-fire"></i></div>
+                        <div class="mushaf-stat-info">
+                            <span class="mushaf-stat-label">أيام المتابعة</span>
+                            <strong class="mushaf-stat-val"><span id="khatma-streak-days">0</span> يوم</strong>
+                        </div>
+                    </div>
+                    <div class="mushaf-stat-card mushaf-stat-card-wide">
+                        <div class="mushaf-stat-icon"><i class="fa-solid fa-bookmark"></i></div>
+                        <div class="mushaf-stat-info">
+                            <span class="mushaf-stat-label">آخر موضع توقف</span>
+                            <strong class="mushaf-stat-val" id="khatma-bookmark-label">صفحة 1</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mushaf-card mushaf-reminder-card" id="mushaf-reminder-card">
+                    <div class="mushaf-reminder-row">
+                        <div class="mushaf-reminder-summary">
+                            <label class="mushaf-reminder-toggle">
+                                <input type="checkbox" id="khatma-reminder-toggle" />
+                                <span><i class="fa-solid fa-bell"></i> تذكير القراءة اليومية</span>
+                            </label>
+                            <span class="mushaf-notif-status" id="mushaf-notif-status-badge" title="حالة الإشعارات"></span>
+                        </div>
+                        <div class="mushaf-reminder-controls-inline">
+                            <div class="mushaf-reminder-time-wrap">
+                                <label for="khatma-reminder-time">الوقت:</label>
+                                <input type="time" id="khatma-reminder-time" value="20:00" class="select-custom mushaf-time-input" />
+                            </div>
+                            <button type="button" class="mushaf-btn mushaf-btn-soft" id="mushaf-reminder-settings-btn" title="إعدادات التذكير والأيام"><i class="fa-solid fa-sliders"></i> إعدادات التذكير</button>
+                            <button type="button" class="mushaf-btn mushaf-btn-soft" id="mushaf-reminder-log-btn" title="سجل التذكيرات"><i class="fa-solid fa-clock-rotate-left"></i> سجل التذكيرات</button>
+                        </div>
+                    </div>
+                    <div class="mushaf-reminder-panel" id="mushaf-reminder-panel" style="display:none;">
+                        <div class="mushaf-rem-section">
+                            <div class="mushaf-rem-title"><i class="fa-solid fa-calendar-week"></i> أيام التذكير اليومي</div>
+                            <div class="mushaf-days-grid" id="mushaf-reminder-days-grid"></div>
+                        </div>
+                        <div class="mushaf-rem-section mushaf-rem-row">
+                            <label class="mushaf-reminder-toggle">
+                                <input type="checkbox" id="mushaf-inactivity-toggle" />
+                                <span><i class="fa-solid fa-heart-pulse"></i> تذكير عند الانقطاع عن القراءة</span>
+                            </label>
+                            <div class="mushaf-rem-inline-fields">
+                                <label for="mushaf-inactivity-days">بعد:</label>
+                                <select id="mushaf-inactivity-days" class="select-custom mushaf-compact-select" style="min-width:105px;">
+                                    <option value="1">يوم واحد</option>
+                                    <option value="2" selected>يومين</option>
+                                    <option value="3">3 أيام</option>
+                                    <option value="5">5 أيام</option>
+                                </select>
+                                <label for="mushaf-inactivity-time">الساعة:</label>
+                                <input type="time" id="mushaf-inactivity-time" value="19:00" class="select-custom mushaf-time-input" />
+                            </div>
+                        </div>
+                        <div class="mushaf-rem-section mushaf-rem-footer-actions">
+                            <div class="mushaf-rem-hint" id="mushaf-notif-hint"></div>
+                            <div class="mushaf-rem-btns">
+                                <button type="button" class="mushaf-btn mushaf-btn-soft" id="mushaf-notif-guide-btn" style="display:none;"><i class="fa-solid fa-circle-question"></i> طريقة التفعيل</button>
+                                <button type="button" class="mushaf-btn mushaf-btn-soft" id="mushaf-push-enable-btn"><i class="fa-solid fa-tower-broadcast"></i> إشعارات الخلفية</button>
+                                <button type="button" class="mushaf-btn mushaf-btn-primary" id="mushaf-reminder-test-btn"><i class="fa-solid fa-paper-plane"></i> تجربة التذكير</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- اللوحة 2: الفهرس والبحث (السور الـ114 / الأجزاء الـ30 / بحث الآيات) -->
+            <div class="mushaf-main-pane" data-mpane="index">
+                <div class="mushaf-card mushaf-index-card" id="mushaf-index-card">
+                    <div class="mushaf-index-head">
+                        <div class="mushaf-index-tabs" role="tablist">
+                            <button type="button" class="mushaf-index-tab active" id="mushaf-tab-surahs" data-tab="surahs"><i class="fa-solid fa-book-open"></i> السور (114)</button>
+                            <button type="button" class="mushaf-index-tab" id="mushaf-tab-juz" data-tab="juz"><i class="fa-solid fa-layer-group"></i> الأجزاء (30)</button>
+                            <button type="button" class="mushaf-index-tab" id="mushaf-tab-ayah-search" data-tab="ayah"><i class="fa-solid fa-magnifying-glass"></i> بحث في الآيات</button>
+                        </div>
+                        <button type="button" class="mushaf-btn mushaf-btn-soft" id="mushaf-tab-toggle-grid" title="إظهار أو طي القائمة"><i class="fa-solid fa-chevron-up" id="mushaf-index-chevron"></i> <span id="mushaf-index-toggle-label">إخفاء القائمة</span></button>
+                    </div>
+
+                    <div class="mushaf-scoped-search" id="mushaf-scope-surahs">
+                        <div class="mushaf-search-wrap">
+                            <input type="text" id="mushaf-search-surah-input" class="select-custom" placeholder="ابحث باسم السورة أو رقمها (مثال: الكهف، 18)..." />
+                            <button type="button" class="mushaf-icon-btn" id="mushaf-clear-surah-search" title="مسح البحث" style="display:none;"><i class="fa-solid fa-xmark"></i></button>
+                        </div>
+                    </div>
+
+                    <div class="mushaf-scoped-search" id="mushaf-scope-juz" style="display:none;">
+                        <div class="mushaf-search-wrap">
+                            <input type="text" id="mushaf-search-juz-input" class="select-custom" placeholder="ابحث برقم الجزء (مثال: 30 أو 1)..." />
+                            <button type="button" class="mushaf-icon-btn" id="mushaf-clear-juz-search" title="مسح البحث" style="display:none;"><i class="fa-solid fa-xmark"></i></button>
+                        </div>
+                    </div>
+
+                    <div class="mushaf-scoped-search" id="mushaf-scope-ayah" style="display:none;">
+                        <div class="mushaf-search-wrap">
+                            <input type="text" id="mushaf-search-input" class="select-custom" placeholder="اكتب كلمة أو جزءاً من آية للبحث في كامل المصحف..." />
+                            <button type="button" class="mushaf-btn mushaf-btn-primary" id="mushaf-search-btn"><i class="fa-solid fa-magnifying-glass"></i> بحث</button>
+                        </div>
+                    </div>
+
+                    <div class="mushaf-index-grid-wrap" id="mushaf-index-grid-wrap" style="display:block;">
+                        <div class="mushaf-surahs-grid" id="mushaf-surahs-grid"></div>
+                        <div class="mushaf-juz-grid" id="mushaf-juz-grid" style="display:none;"></div>
+                    </div>
+                </div>
+                <div class="mushaf-card mushaf-search-results" id="mushaf-search-results" style="display:none;"></div>
+            </div>
+
+            <!-- اللوحة 3 (الافتراضية): القراءة — شريط واحد مدمج + صفحة المصحف مباشرة -->
+            <div class="mushaf-main-pane active" data-mpane="read">
+                <div class="mushaf-card mushaf-compact-bar">
+                    <div class="mushaf-quick-selects-4">
+                        <label class="mushaf-field-box">
+                            <span class="mushaf-field-label"><i class="fa-solid fa-book-quran"></i> السورة</span>
+                            <select id="mushaf-surah-select" class="select-custom" title="الانتقال السريع للسورة"><option value="1">سورة الفاتحة</option></select>
+                        </label>
+                        <label class="mushaf-field-box">
+                            <span class="mushaf-field-label"><i class="fa-solid fa-layer-group"></i> الجزء</span>
+                            <select id="mushaf-juz-select" class="select-custom" title="الانتقال السريع للجزء"></select>
+                        </label>
+                        <label class="mushaf-field-box">
+                            <span class="mushaf-field-label"><i class="fa-solid fa-chart-pie"></i> الحزب</span>
+                            <select id="mushaf-hizb-select" class="select-custom" title="الانتقال السريع للحزب"></select>
+                        </label>
+                        <label class="mushaf-field-box">
+                            <span class="mushaf-field-label"><i class="fa-solid fa-file-lines"></i> الصفحة</span>
+                            <div class="mushaf-page-jump-inline">
+                                <input type="number" id="mushaf-page-input" min="1" max="604" value="1" class="select-custom mushaf-page-num-input" />
+                                <span class="mushaf-page-total" dir="ltr">/ 604</span>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div class="mushaf-slim-controls">
+                        <div class="mushaf-ctrl-inline">
+                            <div class="mushaf-font-stepper" role="group" aria-label="التحكم في حجم الخط">
+                                <button type="button" class="mushaf-step-btn" id="mushaf-font-dec" title="تصغير الخط" aria-label="تصغير الخط">
+                                    <span>أ</span><i class="fa-solid fa-minus"></i>
+                                </button>
+                                <span id="mushaf-font-size-val" class="mushaf-step-val">28px</span>
+                                <button type="button" class="mushaf-step-btn" id="mushaf-font-inc" title="تكبير الخط" aria-label="تكبير الخط">
+                                    <span>أ</span><i class="fa-solid fa-plus"></i>
+                                </button>
+                            </div>
+                            <select id="mushaf-font-select" class="select-custom mushaf-compact-select" title="نوع الخط">
+                                <option value="Amiri Quran" selected>الخط العثماني (مصحف)</option>
+                                <option value="Amiri">خط أميري قرآني</option>
+                                <option value="Scheherazade New">خط شهرزاد مصحفي</option>
+                                <option value="Noto Naskh Arabic">خط النسخ</option>
+                                <option value="standard">الخط العام</option>
+                            </select>
+                            <div class="mushaf-theme-dropdown" id="mushaf-theme-dropdown">
+                                <button type="button" class="mushaf-theme-trigger" id="mushaf-theme-trigger-btn" aria-haspopup="true" aria-expanded="false">
+                                    <span class="mushaf-swatch-dot dot-mist" id="mushaf-theme-current-dot"></span>
+                                    <span id="mushaf-theme-current-label">الرمادي الضبابي</span>
+                                    <i class="fa-solid fa-chevron-down mushaf-trigger-arrow"></i>
+                                </button>
+                                <div class="mushaf-theme-menu" id="mushaf-theme-menu" role="radiogroup" aria-label="اختر مظهر المصحف">
+                                    <div class="mushaf-theme-swatches" id="mushaf-theme-swatches">
+                                        <button type="button" class="mushaf-swatch-btn active" data-mtheme="mist" data-label="الرمادي الضبابي" aria-pressed="true">
+                                            <span class="mushaf-swatch-dot dot-mist"></span><span>الرمادي الضبابي</span>
+                                        </button>
+                                        <button type="button" class="mushaf-swatch-btn" data-mtheme="mint" data-label="الأخضر النعناعي" aria-pressed="false">
+                                            <span class="mushaf-swatch-dot dot-mint"></span><span>الأخضر النعناعي</span>
+                                        </button>
+                                        <button type="button" class="mushaf-swatch-btn" data-mtheme="sky" data-label="الأزرق السماوي" aria-pressed="false">
+                                            <span class="mushaf-swatch-dot dot-sky"></span><span>الأزرق السماوي</span>
+                                        </button>
+                                        <button type="button" class="mushaf-swatch-btn" data-mtheme="lavender" data-label="البنفسجي الهادئ" aria-pressed="false">
+                                            <span class="mushaf-swatch-dot dot-lavender"></span><span>البنفسجي الهادئ</span>
+                                        </button>
+                                        <button type="button" class="mushaf-swatch-btn" data-mtheme="blush" data-label="الوردي الباهت" aria-pressed="false">
+                                            <span class="mushaf-swatch-dot dot-blush"></span><span>الوردي الباهت</span>
+                                        </button>
+                                        <button type="button" class="mushaf-swatch-btn" data-mtheme="cream" data-label="الكريمي الطبيعي" aria-pressed="false">
+                                            <span class="mushaf-swatch-dot dot-cream"></span><span>الكريمي الطبيعي</span>
+                                        </button>
+                                        <button type="button" class="mushaf-swatch-btn" data-mtheme="pure" data-label="الأبيض النقي" aria-pressed="false">
+                                            <span class="mushaf-swatch-dot dot-pure"></span><span>الأبيض النقي</span>
+                                        </button>
+                                        <button type="button" class="mushaf-swatch-btn" data-mtheme="night" data-label="الليلي المريح" aria-pressed="false">
+                                            <span class="mushaf-swatch-dot dot-night"></span><span>الليلي المريح</span>
+                                        </button>
+                                        <button type="button" class="mushaf-swatch-btn" data-mtheme="sepia" data-label="الورقي الدافئ" aria-pressed="false">
+                                            <span class="mushaf-swatch-dot dot-sepia"></span><span>الورقي الدافئ</span>
+                                        </button>
+                                        <button type="button" class="mushaf-swatch-btn" data-mtheme="default" data-label="العاجي الكلاسيكي" aria-pressed="false">
+                                            <span class="mushaf-swatch-dot dot-default"></span><span>العاجي الكلاسيكي</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mushaf-tools-inline">
+                            <button type="button" class="mushaf-btn mushaf-btn-soft" id="mushaf-tashkeel-btn" title="إظهار أو إخفاء التشكيل"><i class="fa-solid fa-spell-check"></i> <span id="mushaf-tashkeel-label">إخفاء التشكيل</span></button>
+                            <button type="button" class="mushaf-btn mushaf-btn-soft" id="mushaf-bookmarks-list-btn" title="قائمة المحفوظات"><i class="fa-solid fa-bookmark"></i> المحفوظات <span class="mushaf-bm-count" id="mushaf-bm-count">0</span></button>
+                            <button type="button" class="mushaf-btn mushaf-btn-soft" id="mushaf-goto-bookmark-btn" title="الانتقال إلى آخر موضع توقف"><i class="fa-solid fa-location-dot"></i> التوقف</button>
+                            <button type="button" class="mushaf-btn mushaf-btn-primary" id="mushaf-fullscreen-btn"><i class="fa-solid fa-expand"></i> ملء الشاشة</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ح. منطقة عرض الآيات (المصحف الشريف مع السحب بالإصبع أو الفأرة) -->
+            <div class="mushaf-reader-frame" id="mushaf-reader-frame" data-mtheme="mist">
+                <div class="mushaf-page-header" id="mushaf-page-header">
+                    <div class="mushaf-header-meta">
+                        <span class="mushaf-hdr-page-badge" id="mushaf-header-page">صفحة ١</span>
+                        <button type="button" class="mushaf-hdr-pill mushaf-hdr-surah-btn" id="mushaf-header-surah" title="اضغط لتغيير السورة أو البحث في السور">
+                            <span id="mushaf-header-surah-name">سورة الفاتحة</span>
+                            <i class="fa-solid fa-chevron-down mushaf-hdr-chevron"></i>
+                        </button>
+                    </div>
+                    <div class="mushaf-header-left-tools">
+                        <span class="mushaf-hdr-pill" id="mushaf-header-juz">الجزء ١</span>
+                        <span class="mushaf-hdr-pill mushaf-hdr-hizb" id="mushaf-header-hizb">الحزب ١</span>
+                        <button type="button" class="mushaf-hdr-icon-btn" id="mushaf-fs-bookmarks-btn" title="المحفوظات"><i class="fa-solid fa-bookmark"></i></button>
+                        <button type="button" class="mushaf-hdr-icon-btn" id="mushaf-fs-search-btn" title="بحث سريع"><i class="fa-solid fa-magnifying-glass"></i></button>
+                        <button type="button" class="mushaf-hdr-icon-btn" id="mushaf-fs-toggle-btn" title="ملء الشاشة"><i class="fa-solid fa-expand"></i></button>
+                    </div>
+                </div>
+                <div class="mushaf-swipe-surface" id="mushaf-swipe-surface">
+                    <div class="mushaf-page-body" id="mushaf-page-body">
+                        <div class="mushaf-loading"><i class="fa-solid fa-spinner fa-spin"></i> جاري تحميل المصحف الشريف...</div>
+                    </div>
+                    <div class="mushaf-swipe-hint" id="mushaf-swipe-hint">
+                        <i class="fa-solid fa-hand-pointer"></i> اسحب يميناً أو يساراً للتنقل بين الصفحات
+                    </div>
+                </div>
+                <div class="mushaf-page-footer">
+                    <button type="button" class="mushaf-btn mushaf-btn-soft mushaf-nav-btn" id="mushaf-prev-page-btn"><i class="fa-solid fa-arrow-right"></i> <span>الصفحة السابقة</span></button>
+                    <button type="button" class="mushaf-btn mushaf-btn-primary mushaf-nav-btn" id="mushaf-mark-page-btn"><i class="fa-solid fa-bookmark"></i> حفظ علامة هنا</button>
+                    <button type="button" class="mushaf-btn mushaf-btn-soft mushaf-nav-btn" id="mushaf-next-page-btn"><span>الصفحة التالية</span> <i class="fa-solid fa-arrow-left"></i></button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. تلاوات القرآن[cite: 4] -->
         <section id="page-quran" class="page-view">
             <div class="section-header">
-                <div class="section-title"><i class="fa-solid fa-book-quran"></i><span data-i18n="title_quran">القرآن الكريم (جميع القراء والسور وأشهر القراءات)</span></div>
+                <div class="section-title"><i class="fa-solid fa-book-quran"></i><span data-i18n="title_quran">تلاوات القرآن الكريم (جميع القراء والسور وأشهر القراءات)</span></div>
             </div>
             <div class="quran-controls-panel">
                 <select class="select-custom" id="reciter-select"><option value="">جاري تحميل القراء...</option></select>
@@ -713,14 +1026,64 @@
             <div class="section-header"><div class="section-title"><i class="fa-solid fa-bell"></i><span data-i18n="title_alerts">التنبيهات</span></div></div>
 
             <div class="glass-panel" style="padding: 26px 30px; display:flex; flex-direction:column; gap:14px; align-items:flex-start;">
-                <div>
-                    <h3 style="margin-bottom:6px; color:var(--primary); font-size:1.05rem; display:flex; align-items:center; gap:8px;"><i class="fa-solid fa-bell-concierge"></i> إشعارات الإضافات والتحديثات</h3>
-                    <p style="line-height:2; color:var(--text-main); margin-bottom:14px;" id="push-status-desc">فعّل الإشعارات لتصلك رسالة فورية على جهازك عند إضافة محتوى جديد أو تحديث للمنصة، حتى لو كان التطبيق مغلقًا.</p>
+                <div style="width:100%; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+                    <h3 style="margin:0; color:var(--primary); font-size:1.08rem; display:flex; align-items:center; gap:8px;"><i class="fa-solid fa-bell-concierge"></i> تلقي إشعارات التطبيق والتحديثات</h3>
+                    <span class="mushaf-notif-status" id="push-perm-status-badge" title="حالة إذن إشعارات المتصفح"></span>
                 </div>
-                <button class="btn-primary" id="push-subscribe-btn" onclick="subscribeToPushNotifications()"><i class="fa-solid fa-bell"></i> <span id="push-subscribe-btn-text">تفعيل إشعارات التحديثات</span></button>
+                <p style="line-height:2; color:var(--text-main); margin:0;" id="push-status-desc">فعّل الإشعارات لتصلك رسالة فورية على جهازك عند إضافة محتوى جديد أو تحديث للمنصة، حتى لو كان التطبيق مغلقًا.</p>
+                <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+                    <button class="btn-primary" id="push-subscribe-btn" onclick="subscribeToPushNotifications()"><i class="fa-solid fa-bell"></i> <span id="push-subscribe-btn-text">تفعيل إشعارات التطبيق</span></button>
+                    <button class="btn-action" type="button" id="push-test-btn" onclick="testAppNotification()"><i class="fa-solid fa-paper-plane"></i> تجربة إشعار التطبيق</button>
+                    <button class="btn-action" type="button" id="push-guide-btn" onclick="if(typeof openNotificationSettingsGuide==='function') openNotificationSettingsGuide();"><i class="fa-solid fa-circle-question"></i> طريقة التفعيل من المتصفح</button>
+                </div>
+                <p style="font-size:0.84rem; color:var(--text-muted); margin:0; line-height:1.7;" id="push-backend-hint"></p>
             </div>
 
-            <div class="glass-panel" style="padding: 30px; display:flex; flex-direction:column; gap:0;">
+            <!-- تذكير المصحف الشريف والختمة اليومية (متزامن مع قسم المصحف) -->
+            <div class="glass-panel" id="alerts-mushaf-card" style="padding: 24px 28px; display:flex; flex-direction:column; gap:14px; margin-top:16px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+                    <h3 style="margin:0; color:var(--primary); font-size:1.08rem; display:flex; align-items:center; gap:8px;">
+                        <i class="fa-solid fa-book-open-reader"></i> تذكير المصحف الشريف والختمة اليومية
+                    </h3>
+                    <span class="mushaf-notif-status" id="alerts-notif-status-badge" title="حالة الإشعارات"></span>
+                </div>
+                <p style="line-height:1.9; color:var(--text-muted); margin:0; font-size:0.93rem;">
+                    فعّل تذكير وردك اليومي من القرآن الكريم وتذكير الانقطاع عن القراءة مباشرة من هنا، مع حفظ تلقائي للإعدادات ومزامنة فورية مع قسم المصحف والختمة.
+                </p>
+                <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:12px 14px; border-radius:12px; border:1px solid var(--border-color); background:var(--bg-card);">
+                    <label class="mushaf-reminder-toggle">
+                        <input type="checkbox" id="alerts-mushaf-daily-toggle" />
+                        <span><i class="fa-solid fa-bell"></i> تفعيل تذكير القراءة اليومية</span>
+                    </label>
+                    <div class="mushaf-reminder-time-wrap">
+                        <label for="alerts-mushaf-daily-time">الوقت:</label>
+                        <input type="time" id="alerts-mushaf-daily-time" value="20:00" class="select-custom mushaf-time-input" />
+                    </div>
+                </div>
+                <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:12px 14px; border-radius:12px; border:1px solid var(--border-color); background:var(--bg-card);">
+                    <label class="mushaf-reminder-toggle">
+                        <input type="checkbox" id="alerts-mushaf-inact-toggle" />
+                        <span><i class="fa-solid fa-heart-pulse"></i> تذكير عند الانقطاع عن القراءة</span>
+                    </label>
+                    <span style="font-size:0.84rem; color:var(--text-muted);" id="alerts-mushaf-status-summary">آخر موضع: صفحة 1</span>
+                </div>
+                <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                    <button type="button" class="btn-primary" id="alerts-mushaf-open-btn" onclick="switchPage('mushaf', null)"><i class="fa-solid fa-book-open-reader"></i> فتح المصحف والختمة</button>
+                    <button type="button" class="btn-action" id="alerts-mushaf-test-btn"><i class="fa-solid fa-paper-plane"></i> تجربة التذكير</button>
+                    <button type="button" class="btn-action" id="alerts-mushaf-log-btn"><i class="fa-solid fa-clock-rotate-left"></i> سجل التذكيرات</button>
+                    <button type="button" class="btn-action" id="alerts-mushaf-guide-btn" style="display:none;"><i class="fa-solid fa-circle-question"></i> طريقة التفعيل من المتصفح</button>
+                </div>
+            </div>
+
+            <div class="glass-panel" style="padding: 30px; display:flex; flex-direction:column; gap:0; margin-top:16px;">
+
+                <div style="display:flex; gap:18px; align-items:flex-start; padding:18px 0; border-bottom:1px solid var(--border-color);">
+                    <div style="flex-shrink:0; width:46px; height:46px; border-radius:14px; background:var(--glow); color:var(--primary); display:flex; align-items:center; justify-content:center; font-size:1.2rem;"><i class="fa-solid fa-book-open-reader"></i></div>
+                    <div>
+                        <h3 style="margin-bottom:8px; color:var(--primary); font-size:1.1rem; display:flex; align-items:center; gap:8px;"><i class="fa-solid fa-book-open-reader"></i> المصحف الشريف والختمة اليومية (بدون إنترنت)</h3>
+                        <p style="line-height:2; color:var(--text-main);">اقرأ القرآن الكريم كاملاً (604 صفحات، 114 سورة، 30 جزءاً، 60 حزباً) دون اتصال بالإنترنت، مع السحب لتقليب الصفحات، و10 مظاهر مريحة للعين، ومتابعة الختمة اليومية، والمحفوظات، وتذكيرات القراءة اليومية والانقطاع.</p>
+                    </div>
+                </div>
 
                 <div style="display:flex; gap:18px; align-items:flex-start; padding:18px 0; border-bottom:1px solid var(--border-color);">
                     <div style="flex-shrink:0; width:46px; height:46px; border-radius:14px; background:var(--glow); color:var(--primary); display:flex; align-items:center; justify-content:center; font-size:1.2rem;">1</div>
@@ -878,38 +1241,168 @@
             </div>
 
             <div id="account-page-logged-in" style="display:none;">
-                <div class="glass-panel" style="padding:22px 24px; margin-bottom:26px;">
-                    <div class="account-profile-card">
-                        <div class="account-avatar"><i class="fa-solid fa-user"></i></div>
-                        <div>
+                <!-- بطاقة الحساب الموحّدة: الملف الشخصي + ملخص الإنجازات -->
+                <div class="glass-panel account-hero-card">
+                    <div class="account-profile-card" style="padding:0; flex-wrap:wrap;">
+                        <div class="account-avatar" id="account-page-avatar"><i class="fa-solid fa-user"></i></div>
+                        <div style="flex:1; min-width:140px;">
                             <div class="account-name" id="account-page-name">—</div>
                             <div class="account-email" id="account-page-email">—</div>
                         </div>
-                        <button class="btn-action" style="margin-inline-start:auto;" onclick="accountLogout()"><i class="fa-solid fa-right-from-bracket"></i> تسجيل الخروج</button>
+                        <div class="account-profile-actions">
+                            <button type="button" class="btn-action" onclick="openEditAccountNameModal()" title="تعديل الاسم"><i class="fa-solid fa-pen"></i> تعديل الاسم</button>
+                            <button type="button" class="btn-action" onclick="accountLogout()"><i class="fa-solid fa-right-from-bracket"></i> تسجيل الخروج</button>
+                        </div>
+                    </div>
+
+                    <div class="account-hero-divider"></div>
+
+                    <div class="account-stats-grid" id="account-stats-grid">
+                        <div class="account-stat-card" onclick="switchPage('mushaf', null)">
+                            <div class="account-stat-ico"><i class="fa-solid fa-book-open-reader"></i></div>
+                            <div>
+                                <div class="account-stat-val" id="acc-stat-khatma">0%</div>
+                                <div class="account-stat-lbl" id="acc-stat-khatma-sub">الختمة (0 / 604)</div>
+                            </div>
+                        </div>
+                        <div class="account-stat-card" onclick="switchPage('mushaf', null)">
+                            <div class="account-stat-ico"><i class="fa-solid fa-fire"></i></div>
+                            <div>
+                                <div class="account-stat-val" id="acc-stat-streak">0 يوم</div>
+                                <div class="account-stat-lbl">أيام المتابعة</div>
+                            </div>
+                        </div>
+                        <div class="account-stat-card" onclick="switchAccountSectionTab('saved')">
+                            <div class="account-stat-ico"><i class="fa-solid fa-bookmark"></i></div>
+                            <div>
+                                <div class="account-stat-val" id="acc-stat-bookmarks">0</div>
+                                <div class="account-stat-lbl">المحفوظات</div>
+                            </div>
+                        </div>
+                        <div class="account-stat-card" onclick="switchAccountSectionTab('notes')">
+                            <div class="account-stat-ico"><i class="fa-solid fa-star"></i></div>
+                            <div>
+                                <div class="account-stat-val" id="acc-stat-favs-notes" dir="ltr">0 / 0</div>
+                                <div class="account-stat-lbl">المفضلة / الملاحظات</div>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                <div class="rafiq-section-sub"><i class="fa-solid fa-clock-rotate-left"></i> آخر ما تابعته</div>
-                <div class="account-last-read-grid">
-                    <div class="account-last-read-card" id="account-last-surah-card" onclick="resumeLastSurah()">
-                        <div class="lbl"><i class="fa-solid fa-book-quran"></i> آخر سورة استمعت إليها</div>
-                        <div class="val" id="account-last-surah-val">لم تستمع إلى شيء بعد</div>
-                    </div>
-                    <div class="account-last-read-card" id="account-last-hadith-card" onclick="resumeLastHadith()">
-                        <div class="lbl"><i class="fa-solid fa-scroll"></i> آخر حديث قرأته</div>
-                        <div class="val" id="account-last-hadith-val">لم تقرأ حديثًا بعد</div>
+                <!-- تبويبات منظّمة تمنع التشتت -->
+                <div class="account-section-tabs" id="account-section-tabs" role="tablist">
+                    <button type="button" class="active" data-acc-tab="overview" onclick="switchAccountSectionTab('overview')"><i class="fa-solid fa-house"></i> نظرة عامة</button>
+                    <button type="button" data-acc-tab="saved" onclick="switchAccountSectionTab('saved')"><i class="fa-solid fa-bookmark"></i> المحفوظات والمفضلة</button>
+                    <button type="button" data-acc-tab="notes" onclick="switchAccountSectionTab('notes')"><i class="fa-solid fa-note-sticky"></i> ملاحظاتي</button>
+                    <button type="button" data-acc-tab="settings" onclick="switchAccountSectionTab('settings')"><i class="fa-solid fa-sliders"></i> الإعدادات والنسخ</button>
+                </div>
+
+                <!-- التبويب 1: نظرة عامة (عمودان متوازنان) -->
+                <div class="account-tab-pane active" data-acc-pane="overview">
+                    <div class="account-overview-grid">
+                        <div class="glass-panel account-panel-box">
+                            <div class="account-panel-head">
+                                <span><i class="fa-solid fa-clock-rotate-left"></i> آخر ما تابعته</span>
+                            </div>
+                            <div class="account-last-read-stack">
+                                <div class="account-last-read-card" id="account-last-mushaf-card" onclick="resumeLastMushafPage()">
+                                    <div class="account-last-row">
+                                        <span class="account-last-ico"><i class="fa-solid fa-book-open"></i></span>
+                                        <div class="account-last-meta">
+                                            <div class="lbl">آخر موضع في المصحف</div>
+                                            <div class="val" id="account-last-mushaf-val">صفحة 1</div>
+                                        </div>
+                                        <i class="fa-solid fa-chevron-left account-row-arrow"></i>
+                                    </div>
+                                </div>
+                                <div class="account-last-read-card" id="account-last-surah-card" onclick="resumeLastSurah()">
+                                    <div class="account-last-row">
+                                        <span class="account-last-ico"><i class="fa-solid fa-book-quran"></i></span>
+                                        <div class="account-last-meta">
+                                            <div class="lbl">آخر سورة استمعت إليها</div>
+                                            <div class="val" id="account-last-surah-val">لم تستمع إلى شيء بعد</div>
+                                        </div>
+                                        <i class="fa-solid fa-chevron-left account-row-arrow"></i>
+                                    </div>
+                                </div>
+                                <div class="account-last-read-card" id="account-last-hadith-card" onclick="resumeLastHadith()">
+                                    <div class="account-last-row">
+                                        <span class="account-last-ico"><i class="fa-solid fa-scroll"></i></span>
+                                        <div class="account-last-meta">
+                                            <div class="lbl">آخر حديث قرأته</div>
+                                            <div class="val" id="account-last-hadith-val">لم تقرأ حديثًا بعد</div>
+                                        </div>
+                                        <i class="fa-solid fa-chevron-left account-row-arrow"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="glass-panel account-panel-box">
+                            <div class="account-panel-head">
+                                <span><i class="fa-solid fa-list-check"></i> أهدافي الإيمانية اليوم</span>
+                                <span class="account-chip-badge" id="acc-goals-progress" dir="ltr">0 / 4</span>
+                            </div>
+                            <div class="account-goals-bar"><div class="account-goals-fill" id="acc-goals-fill" style="width:0%"></div></div>
+                            <div class="account-goals-list" id="account-goals-list"></div>
+                        </div>
                     </div>
                 </div>
 
-                <div class="rafiq-section-sub"><i class="fa-solid fa-star"></i> المفضلة</div>
-                <div id="account-favorites-list"><div class="account-empty">لا توجد عناصر في المفضلة بعد. اضغط أيقونة النجمة عند أي سورة أو حديث لإضافته هنا.</div></div>
+                <!-- التبويب 2: المحفوظات والمفضلة -->
+                <div class="account-tab-pane" data-acc-pane="saved">
+                    <div class="account-overview-grid">
+                        <div class="glass-panel account-panel-box">
+                            <div class="account-panel-head">
+                                <span><i class="fa-solid fa-bookmark"></i> محفوظات المصحف</span>
+                                <button type="button" class="account-link-btn" onclick="switchPage('mushaf', null)">فتح المصحف</button>
+                            </div>
+                            <div id="account-mushaf-bookmarks-list"><div class="account-empty">لا توجد علامات مرجعية محفوظة بعد.</div></div>
+                        </div>
 
-                <div class="rafiq-section-sub"><i class="fa-solid fa-note-sticky"></i> ملاحظاتي</div>
-                <div class="account-form" style="margin-bottom:16px; flex-direction:row;">
-                    <input type="text" id="account-note-input" placeholder="أضف ملاحظة جديدة..." maxlength="500">
-                    <button class="btn-primary" onclick="accountAddNoteFromPage()"><i class="fa-solid fa-plus"></i></button>
+                        <div class="glass-panel account-panel-box">
+                            <div class="account-panel-head">
+                                <span><i class="fa-solid fa-star"></i> المفضلة</span>
+                                <div class="account-mini-filters" id="account-fav-filters">
+                                    <button type="button" class="active" data-fav-filter="all" onclick="setAccountFavFilter('all')">الكل</button>
+                                    <button type="button" data-fav-filter="surah" onclick="setAccountFavFilter('surah')">السور</button>
+                                    <button type="button" data-fav-filter="hadith" onclick="setAccountFavFilter('hadith')">الأحاديث</button>
+                                </div>
+                            </div>
+                            <div id="account-favorites-list"><div class="account-empty">لا توجد عناصر في المفضلة بعد. اضغط أيقونة النجمة عند أي سورة أو حديث لإضافته هنا.</div></div>
+                        </div>
+                    </div>
                 </div>
-                <div id="account-notes-list"><div class="account-empty">لا توجد ملاحظات بعد.</div></div>
+
+                <!-- التبويب 3: ملاحظاتي -->
+                <div class="account-tab-pane" data-acc-pane="notes">
+                    <div class="glass-panel account-panel-box">
+                        <div class="account-panel-head">
+                            <span><i class="fa-solid fa-note-sticky"></i> ملاحظاتي وفوائدي</span>
+                        </div>
+                        <div class="account-form" style="margin-bottom:14px; flex-direction:row;">
+                            <input type="text" id="account-note-input" placeholder="أضف ملاحظة أو فائدة قرآنية جديدة..." maxlength="500" onkeydown="if(event.key==='Enter'){event.preventDefault();accountAddNoteFromPage();}">
+                            <button class="btn-primary" onclick="accountAddNoteFromPage()"><i class="fa-solid fa-plus"></i></button>
+                        </div>
+                        <div id="account-notes-list"><div class="account-empty">لا توجد ملاحظات بعد.</div></div>
+                    </div>
+                </div>
+
+                <!-- التبويب 4: الإعدادات والنسخ الاحتياطي -->
+                <div class="account-tab-pane" data-acc-pane="settings">
+                    <div class="glass-panel account-panel-box">
+                        <div class="account-panel-head">
+                            <span><i class="fa-solid fa-sliders"></i> إعدادات سريعة ونسخ احتياطي</span>
+                        </div>
+                        <div class="account-tools-grid">
+                            <button type="button" class="btn-action" onclick="toggleSiteDarkModeFromAccount()"><i class="fa-solid fa-circle-half-stroke"></i> تبديل الوضع الليلي / النهاري</button>
+                            <button type="button" class="btn-action" onclick="switchPage('alerts', null)"><i class="fa-solid fa-bell"></i> إعدادات التنبيهات</button>
+                            <button type="button" class="btn-action" onclick="exportMyAccountBackup()"><i class="fa-solid fa-download"></i> تصدير نسخة احتياطية</button>
+                            <button type="button" class="btn-action" onclick="triggerImportAccountBackup()"><i class="fa-solid fa-upload"></i> استيراد نسخة احتياطية</button>
+                            <input type="file" id="account-import-file" accept=".json,application/json" style="display:none;" onchange="handleImportAccountBackup(event)">
+                        </div>
+                    </div>
+                </div>
             </div>
         </section>
 
@@ -948,17 +1441,27 @@
         </div>
     </div>
 
-    <script src="js/core.js"></script>
+    <!-- بانر ترحيبي لتفعيل إشعارات التطبيق بضغطة واحدة (يظهر فقط لمن لم يمنح الإذن بعد) -->
+    <div class="pwa-install-banner" id="notif-welcome-banner" style="z-index: 9998;" role="region" aria-label="تفعيل الإشعارات">
+        <div class="pwa-banner-text"><i class="fa-solid fa-bell"></i> فعّل إشعارات التطبيق لتصلك التحديثات والمحتوى الجديد وتذكير ورد القرآن تلقائياً</div>
+        <div class="pwa-banner-actions">
+            <button type="button" class="btn-primary" id="notif-welcome-enable-btn" onclick="acceptWelcomeNotifPrompt()">تفعيل الإشعارات</button>
+            <button type="button" class="pwa-banner-dismiss" onclick="dismissWelcomeNotifPrompt()" title="لاحقاً"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+    </div>
+
+    <script src="js/core.js?v=29"></script>
     <script src="js/i18n-ui.js"></script>
+    <script src="js/mushaf.js?v=39" defer></script>
     <script src="js/player.js"></script>
     <script src="js/prayer.js"></script>
     <script src="js/quran-player.js"></script>
-    <script src="js/sounds-azkar.js"></script>
+    <script src="js/sounds-azkar.js?v=37"></script>
     <script src="js/fatwa.js"></script>
-    <script src="js/home-services.js"></script>
+    <script src="js/home-services.js?v=29"></script>
     <script src="js/rafiq.js"></script>
     <script src="js/murshid.js"></script>
-    <script src="js/account-misc.js"></script>
+    <script src="js/account-misc.js?v=34"></script>
     <script src="js/pwa-install-custom.js" defer></script>
 <script src="js/vendor/supabase.js"></script>
 <script src="js/supabase-config.js"></script>
