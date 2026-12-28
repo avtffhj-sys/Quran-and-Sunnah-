@@ -1,6 +1,0 @@
-# اسمح لكل محركات البحث بفهرسة كل صفحات الموقع
-User-agent: *
-Allow: /
-
-# مهم: استبدل الرابط أدناه بنطاقك الحقيقي بعد رفع الموقع
-Sitemap: https://quran-and-sunnah.netlify.app/sitemap.xml
