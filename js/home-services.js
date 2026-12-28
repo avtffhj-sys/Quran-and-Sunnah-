@@ -80,22 +80,25 @@ const hijriMonthNames = ['محرم', 'صفر', 'ربيع الأول', 'ربيع 
 
 const islamicOccasions = [
     { id: 'hijri-new-year', name: 'رأس السنة الهجرية', icon: 'fa-star-and-crescent', month: 1, day: 1 },
-    { id: 'tasua', name: 'يوم تاسوعاء', icon: 'fa-hands-praying', month: 1, day: 9 },
-    { id: 'ashura', name: 'يوم عاشوراء', icon: 'fa-hands-praying', month: 1, day: 10 },
-    { id: 'isra-miraj', name: 'الإسراء والمعراج', icon: 'fa-moon', month: 7, day: 27 },
-    { id: 'nisf-shaban', name: 'ليلة النصف من شعبان', icon: 'fa-star', month: 8, day: 15 },
+    { id: 'tasua', name: 'صيام يوم تاسوعاء', icon: 'fa-hands-praying', month: 1, day: 9 },
+    { id: 'ashura', name: 'صيام يوم عاشوراء', icon: 'fa-hands-praying', month: 1, day: 10 },
+    { id: 'ashura-after', name: 'صيام الحادي عشر من محرم', icon: 'fa-hands-praying', month: 1, day: 11 },
+    { id: 'shaban-fasting', name: 'الإكثار من الصيام في شعبان', icon: 'fa-calendar-check', month: 8, day: 1 },
     { id: 'ramadan-start', name: 'بداية شهر رمضان المبارك', icon: 'fa-star-and-crescent', month: 9, day: 1,
         link: { label: 'أدعية وأذكار رمضان', action: () => { switchPage('azkar', null); setTimeout(() => switchAzkarCategory('jawami', null), 60); } } },
     { id: 'badr', name: 'ذكرى غزوة بدر الكبرى', icon: 'fa-flag', month: 9, day: 17 },
     { id: 'fath-makkah', name: 'ذكرى فتح مكة المكرمة', icon: 'fa-flag', month: 9, day: 20 },
-    { id: 'ramadan-last-ten', name: 'العشر الأواخر من رمضان', icon: 'fa-mosque', month: 9, day: 21,
+    { id: 'ramadan-last-ten', name: 'العشر الأواخر من رمضان (تحرّي ليلة القدر)', icon: 'fa-mosque', month: 9, day: 21,
         link: { label: 'أدعية وأذكار رمضان', action: () => { switchPage('azkar', null); setTimeout(() => switchAzkarCategory('jawami', null), 60); } } },
+    { id: 'zakat-fitr', name: 'زكاة الفطر (قبل صلاة العيد)', icon: 'fa-hand-holding-heart', month: 9, day: 28 },
     { id: 'eid-fitr', name: 'عيد الفطر المبارك', icon: 'fa-gift', month: 10, day: 1,
         link: { label: 'تكبيرات وأدعية العيد', action: () => { switchPage('azkar', null); setTimeout(() => switchAzkarCategory('jawami', null), 60); } } },
     { id: 'shawwal-sittah', name: 'صيام الست من شوال', icon: 'fa-calendar-check', month: 10, day: 2 },
     { id: 'dhulhijjah-ten', name: 'العشر الأوائل من ذي الحجة', icon: 'fa-mosque', month: 12, day: 1,
         link: { label: 'أذكار وأدعية الحج والعمرة', action: () => { switchPage('azkar', null); setTimeout(() => switchAzkarCategory('hajj', null), 60); } } },
-    { id: 'arafah', name: 'يوم عرفة', icon: 'fa-kaaba', month: 12, day: 9,
+    { id: 'tarwiyah', name: 'يوم التروية (بداية مناسك الحج)', icon: 'fa-kaaba', month: 12, day: 8,
+        link: { label: 'أذكار وأدعية الحج والعمرة', action: () => { switchPage('azkar', null); setTimeout(() => switchAzkarCategory('hajj', null), 60); } } },
+    { id: 'arafah', name: 'يوم عرفة (صيام لغير الحاج)', icon: 'fa-kaaba', month: 12, day: 9,
         link: { label: 'أذكار وأدعية الحج والعمرة', action: () => { switchPage('azkar', null); setTimeout(() => switchAzkarCategory('hajj', null), 60); } } },
     { id: 'eid-adha', name: 'عيد الأضحى المبارك', icon: 'fa-gift', month: 12, day: 10 },
     { id: 'tashreeq', name: 'أيام التشريق', icon: 'fa-kaaba', month: 12, day: 11 }
@@ -298,6 +301,25 @@ function getNextHijriMonthStartOccasion(now, currentHijri) {
     return { id: 'next-hijri-month', name: 'بداية شهر ' + hijriMonthNames[targetMonth - 1], icon: 'fa-calendar-plus', targetDate: estDate };
 }
 
+// أقرب يوم جمعة (ساعة الاستجابة وسورة الكهف والإكثار من الصلاة على النبي ﷺ)
+function getNextFridayOccasion(now) {
+    const day = now.getDay(); // 5 = Friday
+    const delta = (5 - day + 7) % 7;
+    const estDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + delta, 9, 0, 0);
+    return { id: 'next-friday', name: 'يوم الجمعة (سورة الكهف وساعة الاستجابة)', icon: 'fa-mosque', targetDate: estDate };
+}
+
+// أقرب يوم صيام إثنين أو خميس (سنة نبوية ثابتة)
+function getNextMonThuOccasion(now) {
+    const day = now.getDay(); // 1 = Mon, 4 = Thu
+    const toMon = (1 - day + 7) % 7;
+    const toThu = (4 - day + 7) % 7;
+    const delta = Math.min(toMon, toThu);
+    const label = delta === toMon ? 'الاثنين' : 'الخميس';
+    const estDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + delta, 6, 0, 0);
+    return { id: 'sunnah-mon-thu', name: 'صيام يوم ' + label + ' (سنة نبوية)', icon: 'fa-hands-praying', targetDate: estDate };
+}
+
 function renderUpcomingOccasions() {
     const now = new Date();
     const currentHijri = getHijriParts(now);
@@ -313,14 +335,19 @@ function renderUpcomingOccasions() {
         return Object.assign({}, occ, { targetDate: estDate });
     });
 
-    const dynamicOccasions = [getNextWhiteDaysOccasion(now, currentHijri), getNextHijriMonthStartOccasion(now, currentHijri)];
+    const dynamicOccasions = [
+        getNextFridayOccasion(now),
+        getNextMonThuOccasion(now),
+        getNextWhiteDaysOccasion(now, currentHijri),
+        getNextHijriMonthStartOccasion(now, currentHijri)
+    ];
 
     const reminders = JSON.parse(localStorage.getItem('occasionReminders') || '{}');
 
     const upcoming = [...fixedOccasions, ...dynamicOccasions]
         .map(occ => Object.assign({}, occ, { diffDays: Math.ceil((occ.targetDate - now) / 86400000) }))
         .sort((a, b) => a.diffDays - b.diffDays)
-        .slice(0, 6);
+        .slice(0, 8);
 
     currentUpcomingOccasions = upcoming;
 

@@ -19,7 +19,7 @@
       الخاصة بالوسائط.
 ============================================================ */
 
-const CACHE_VERSION = 'v39';
+const CACHE_VERSION = 'v40';
 const APP_SHELL_CACHE = `quran-sunnah-shell-${CACHE_VERSION}`;
 const API_CACHE = `quran-sunnah-api-${CACHE_VERSION}`;
 const MAX_API_CACHE_ENTRIES = 60;
@@ -35,7 +35,7 @@ const APP_SHELL_URLS = [
     './icon-512.png',
     './css/style.css?v=38',
     './js/core.js?v=29',
-    './js/mushaf.js?v=39',
+    './js/mushaf.js?v=40',
     './js/account-misc.js?v=34',
     './data/mushaf-uthmani.json',
     'https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Tajawal:wght@300;400;500;700;800&family=Amiri+Quran&family=Amiri:wght@400;700&family=Scheherazade+New:wght@400;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap',

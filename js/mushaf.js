@@ -327,10 +327,34 @@
         if (mushafLoadStarted && mushafLoadPromise) return mushafLoadPromise;
 
         mushafLoadStarted = true;
-        mushafLoadPromise = fetch('data/mushaf-uthmani.json')
-            .then(function (res) {
+        var convertAlQuranCloud = function (payload) {
+            var surahs = (payload && payload.data && payload.data.surahs) ? payload.data.surahs : [];
+            if (!surahs.length) throw new Error('empty_quran_api');
+            return {
+                surahs: surahs.map(function (s) {
+                    return {
+                        n: s.number,
+                        name: s.name,
+                        type: s.revelationType === 'Medinan' ? 'Medinan' : 'Meccan',
+                        ayahs: (s.ayahs || []).map(function (a) {
+                            return [a.numberInSurah, a.text, a.page, a.juz];
+                        })
+                    };
+                })
+            };
+        };
+        var fetchJsonOk = function (url) {
+            return fetch(url).then(function (res) {
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 return res.json();
+            });
+        };
+        mushafLoadPromise = fetchJsonOk('./data/mushaf-uthmani.json')
+            .catch(function () { return fetchJsonOk('/data/mushaf-uthmani.json'); })
+            .catch(function () { return fetchJsonOk('./mushaf-uthmani.json'); })
+            .catch(function () { return fetchJsonOk('/mushaf-uthmani.json'); })
+            .catch(function () {
+                return fetchJsonOk('https://api.alquran.cloud/v1/quran/quran-uthmani').then(convertAlQuranCloud);
             })
             .then(function (data) {
                 mushafData = data;
